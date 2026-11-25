@@ -1,0 +1,267 @@
+{
+    "ipo_details": {
+        "ipo_name": "Bombay Coated and Special Steels IPO",
+        "company_name": "Bombay Coated and Special Steels Limited",
+        "status": "Open",
+        "ipo_type": "Mainboard",
+        "market_segment": "Mainboard",
+        "exchange": [
+            "BSE",
+            "NSE"
+        ],
+        "sale_type": "Book Building",
+        "face_value_per_share": 10,
+        "price_band": {
+            "minimum": 78,
+            "maximum": 82,
+            "currency": "INR"
+        },
+        "cut_off_price": 82,
+        "lot_size": 182,
+        "minimum_investment": 14924,
+        "issue_size_crore": 183.06,
+        "issue_size_displayed_crore": 183,
+        "issue_type": "Fresh Issue",
+        "fresh_issue": true,
+        "ofs_percentage": 0,
+        "ofs_shares": 0,
+        "fresh_issue_shares": 22324024,
+        "company_proceeds_from_issue": 183.06,
+        "pre_issue_shares": 40500091,
+        "post_issue_shares": 62824115
+    },
+    "ipo_dates": {
+        "open_date": "2026-10-29",
+        "close_date": "2026-11-02",
+        "allotment_date": "2026-11-03",
+        "refund_date_displayed": "2026-11-04",
+        "refund_and_demat_credit_date_in_description": "2026-11-04",
+        "listing_date": "2026-11-05"
+    },
+    "gmp": {
+        "premium": 7,
+        "premium_percentage": 8.5,
+        "currency": "INR",
+        "estimated_listing_price": 89,
+        "estimated_listing_price_formula": "Upper price band + GMP",
+        "estimated_profit_per_lot": 1274,
+        "lot_size": 182,
+        "source_update_label": "2m ago",
+        "is_official_exchange_data": false,
+        "note": "GMP is unofficial and does not guarantee listing gains."
+    },
+    "subscription": {
+        "total_subscription_multiple_displayed": 3.79,
+        "subscription_period_label": "Day 2 - Live",
+        "retail_subscription": null,
+        "nii_subscription": null,
+        "qib_subscription": null,
+        "source_tracker_status": "Waiting for first subscription update",
+        "note": "IPO Gyani displays total subscription of 3.79x. Category-wise figures were not readable in its subscription tracker at the time of retrieval."
+    },
+    "reservation_quota": {
+        "qib_percentage": 50,
+        "retail_percentage": 35,
+        "nii_percentage": 15
+    },
+    "issue_details": {
+        "total_issue_size_crore": 183.06,
+        "retail_issue_size_crore": 64.07,
+        "fresh_issue_amount_crore": 183.06,
+        "ofs_amount_crore": 0,
+        "objects_of_issue": [
+            "Repayment or prepayment of certain borrowings availed by the company - Rs 125 crore",
+            "Acquisition of capital equipment under existing lease arrangements with Siemens Financial Services Pvt. Ltd. - Rs 15.77 crore",
+            "General corporate purposes"
+        ],
+        "lead_managers": [
+            "Smart Horizon Capital Advisors Pvt. Ltd."
+        ],
+        "registrar": "KFin Technologies Limited"
+    },
+    "lot_size_details": [
+        {
+            "category": "Retail",
+            "minimum_lots": 1,
+            "shares": 182,
+            "amount": 14924
+        },
+        {
+            "category": "S-HNI",
+            "minimum_lots": 14,
+            "shares": 2548,
+            "amount": 208936
+        },
+        {
+            "category": "B-HNI",
+            "minimum_lots": 68,
+            "shares": 12376,
+            "amount": 1014832
+        }
+    ],
+    "kpi": {
+        "reporting_periods": [
+            "2026-06-30",
+            "2026-03-31"
+        ],
+        "roe_percentage": {
+            "2026-06-30": 11.65,
+            "2026-03-31": 29.92
+        },
+        "roce_percentage": {
+            "2026-06-30": 7.01,
+            "2026-03-31": 16.40
+        },
+        "debt_equity": {
+            "2026-06-30": 2.00,
+            "2026-03-31": 2.78
+        },
+        "ronw_percentage": {
+            "2026-06-30": 11.03,
+            "2026-03-31": 25.12
+        },
+        "pat_margin_percentage": {
+            "2026-06-30": 3.80,
+            "2026-03-31": 2.41
+        },
+        "ebitda_margin_percentage": {
+            "2026-06-30": 8.10,
+            "2026-03-31": 6.80
+        },
+        "price_to_book_value": 2.70,
+        "eps": {
+            "pre_ipo": 7.54,
+            "post_ipo": 9.60
+        },
+        "pe_ratio": {
+            "pre_ipo": 10.88,
+            "post_ipo": 8.54
+        },
+        "promoter_holding_percentage": {
+            "pre_ipo": 97.78,
+            "post_ipo": 63.03
+        },
+        "market_cap_crore": 515.16
+    },
+    "financials": {
+        "currency": "INR",
+        "unit": "crore",
+        "periods": {
+            "FY24": {
+                "total_income": 765.41,
+                "net_profit_pat": 21.14,
+                "ebitda": 49.17,
+                "borrowings": 234.16,
+                "roe_percentage": null,
+                "roce_percentage": null,
+                "debt_equity": null,
+                "assets": 350.21
+            },
+            "FY25": {
+                "total_income": 1058.65,
+                "net_profit_pat": 28.67,
+                "ebitda": 74.09,
+                "borrowings": 276.96,
+                "roe_percentage": null,
+                "roce_percentage": null,
+                "debt_equity": null,
+                "assets": 458.21
+            },
+            "FY26": {
+                "total_income": 1269.83,
+                "net_profit_pat": 30.54,
+                "ebitda": 86.09,
+                "borrowings": 338.45,
+                "roe_percentage": 29.92,
+                "roce_percentage": 16.40,
+                "debt_equity": 2.78,
+                "assets": 571.47
+            }
+        }
+    },
+    "company_details": {
+        "industry": "Steel Processing",
+        "incorporation_month": "2019-12",
+        "manufacturing_locations": [
+            "Wada, Maharashtra",
+            "Bhiwandi, Maharashtra",
+            "Ghiloth, Rajasthan",
+            "Sri City, Andhra Pradesh"
+        ],
+        "manufacturing_facility_area_square_metres": 42209,
+        "installed_processing_capacity_tonnes_per_annum": 123153,
+        "employees_as_of_2026_06_30": 164,
+        "permanent_employees": 160,
+        "employees_on_retainership": 4,
+        "authorised_service_partner_of": "JSW Steel Coated Products Limited",
+        "major_customers": [
+            "Haier Appliances India",
+            "IFB Refrigeration",
+            "Dixon Electro Manufacturing",
+            "Amber Enterprises India",
+            "Western Refrigeration"
+        ],
+        "business_activities": [
+            "Steel coil slitting",
+            "Cut-to-length processing",
+            "Shearing",
+            "Embossing",
+            "Steel processing and value-added products"
+        ],
+        "promoters": [
+            "Vijaykumar Himatrai Gupta",
+            "Nitin Vijaykumar Gupta",
+            "Bhawna Nitin Gupta"
+        ]
+    },
+    "company_contact": {
+        "address": "2602, Parinee I, 7-A Shah Industrial Estate, Andheri (West), Mumbai, Maharashtra - 400053",
+        "phone": "+91 22 4664 9193",
+        "email": "compliance@bcsspl.in",
+        "website": "https://www.bcsspl.in"
+    },
+    "official_documents": {
+        "drhp": "https://www.bcsspl.in/investor/ipo-documents",
+        "rhp": "https://www.bcsspl.in/investor/ipo-documents",
+        "note": "The company investor documents page provides access to the DRHP, RHP, abridged prospectus and other IPO documents."
+    },
+    "faq": [
+        {
+            "question": "What is the price band?",
+            "answer": "Rs 78-82 per share."
+        },
+        {
+            "question": "What are the bidding dates?",
+            "answer": "29 October 2026 to 2 November 2026."
+        },
+        {
+            "question": "What is the minimum investment?",
+            "answer": "Rs 14,924 for one lot of 182 shares at the upper price band."
+        },
+        {
+            "question": "When is the allotment date?",
+            "answer": "3 November 2026."
+        },
+        {
+            "question": "When is the listing date?",
+            "answer": "5 November 2026."
+        },
+        {
+            "question": "Who is the registrar?",
+            "answer": "KFin Technologies Limited."
+        },
+        {
+            "question": "Who is the lead manager?",
+            "answer": "Smart Horizon Capital Advisors Pvt. Ltd."
+        },
+        {
+            "question": "Is this IPO a fresh issue or OFS?",
+            "answer": "It is entirely a fresh issue of Rs 183.06 crore with no offer for sale."
+        },
+        {
+            "question": "What is the company's business?",
+            "answer": "The company processes steel coils into value-added steel products through slitting, cut-to-length processing, shearing and embossing."
+        }
+    ]
+}
+
