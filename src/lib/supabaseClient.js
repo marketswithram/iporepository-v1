@@ -4,6 +4,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseKey) {
+<<<<<<< HEAD
     throw new Error(
         'Missing Supabase environment variables.\n' +
         'Create .env.local with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY'
@@ -16,4 +17,18 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
         persistSession: true,
         detectSessionInUrl: true,
     },
+=======
+  throw new Error(
+    'Missing Supabase environment variables.\n' +
+    'Create .env.local with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY'
+  )
+}
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+  },
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 })

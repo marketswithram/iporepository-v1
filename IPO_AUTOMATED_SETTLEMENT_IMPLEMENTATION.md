@@ -1,9 +1,15 @@
 # Automated IPO Settlement & Profit Distribution
 ## Production Implementation & Verification Report
 
+<<<<<<< HEAD
 **Implementation Date:** 2026-10-15  
 **Application:** IPO Monitoring & Group Investment Tracker  
 **Tech Stack:** React 19, Vite 8, Tailwind CSS 3, Supabase (PostgreSQL, GoTrue Auth, RLS), Node Native Test Runner  
+=======
+**Implementation Date:** 2026-10-15  
+**Application:** IPO Monitoring & Group Investment Tracker  
+**Tech Stack:** React 19, Vite 8, Tailwind CSS 3, Supabase (PostgreSQL, GoTrue Auth, RLS), Node Native Test Runner  
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
 ---
 
@@ -24,6 +30,7 @@ All financial formulas were mathematically derived, reconciled, and verified aga
 
 ### 2.2 Dedicated Financial Calculation Engine (`src/utils/settlementCalculator.js`)
 - **Effective Selling Price ($N21$):** Arithmetic average of share selling prices among all selected/allotted applicants:
+<<<<<<< HEAD
   $$\text{Effective Selling Price} = \frac{\sum \text{Selling Prices}}{\text{Count of Allotted Applicants}}$$
 - **Total Selling Charges ($O21$):** Exact sum of transaction and brokerage charges across allotted applicants:
   $$\text{Total Selling Charges} = \sum \text{Selling Charges}$$
@@ -45,6 +52,29 @@ All financial formulas were mathematically derived, reconciled, and verified aga
 - **Refund ($H_i$):** Always equals the applicant's original `Amount Contributed` (or `Applied Amount`).
 - **Final Settlement ($K_i$):**
   $$\text{Final Settlement}_i = \text{Profit Share}_i + \text{Tax Reserve}_i$$
+=======
+  $$\text{Effective Selling Price} = \frac{\sum \text{Selling Prices}}{\text{Count of Allotted Applicants}}$$
+- **Total Selling Charges ($O21$):** Exact sum of transaction and brokerage charges across allotted applicants:
+  $$\text{Total Selling Charges} = \sum \text{Selling Charges}$$
+- **Total IPO Profit ($N5$):** Formula-derived profit from share appreciation:
+  $$\text{Total Profit} = (\text{Effective Selling Price} - \text{IPO Price}) \times \text{Lot Size} \times \text{Allotted Lots} - \text{Total Selling Charges}$$
+- **Total Tax Reserve ($N7$):**
+  $$\text{Total Tax Reserve} = \text{Total Profit} \times \text{Tax Rate (20\%)}$$
+- **Distributable Profit ($N9$):**
+  $$\text{Distributable Profit} = \text{Total Profit} - \text{Total Tax Reserve} - \text{Total Selling Charges (if applicable)}$$
+- **Contribution-Proportional Profit Share ($I_i$):**
+  $$\text{Profit Share}_i = \text{ROUND}\left(\text{Distributable Profit} \times \frac{\text{Amount Contributed}_i}{\sum \text{Amount Contributed}}, 1\right)$$
+  - Distributed across **all** participating applicants (allotted and non-allotted alike).
+  - Rounded to 1 decimal place matching Excel's `ROUND(..., 1)`.
+- **Issue Price:** the per-share **cut-off price** from `ipo_details.cutoff_price` (editable on the page). `ipos.ipo_price` is the per-lot application amount (cut-off × lot size) and must NOT be used as the per-share price.
+- **Row-Level Tax Reserve ($J_i$):**
+  - **Allotted Applicant:** taxed on the applicant's **own** selling price:
+    $$\text{Tax Reserve}_i = (\text{Own Selling Price}_i - \text{Cut-off Price}) \times \text{Lot Size} \times \text{Tax Rate} \times \text{Lots}_i$$
+  - **Non-Allotted Applicant:** $\text{Tax Reserve}_i = 0$.
+- **Refund ($H_i$):** Always equals the applicant's original `Amount Contributed` (or `Applied Amount`).
+- **Final Settlement ($K_i$):**
+  $$\text{Final Settlement}_i = \text{Profit Share}_i + \text{Tax Reserve}_i$$
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
 ### 2.3 Interactive Administrative UI (`AutomatedSettlement.jsx`)
 - **IPO Overview Cards:** Displays Issue Price, configurable Lot Size, Total Applicants, Total Contributed Amount, and Tax Rate.
@@ -52,6 +82,7 @@ All financial formulas were mathematically derived, reconciled, and verified aga
 - **Per-Applicant Selling Inputs:** Numerical inputs for `Share Sold At` (Selling Price), `Selling Charge`, and `Lots` with inline real-time validation.
 - **Calculation Summary (Section B):** Displays complete financial breakdown, effective price, total charges, total profit, tax reserve, distributable profit, total denominator, and rounding residuals with verification badges.
 - **11-Column Settlement Preview Table (Section C):**
+<<<<<<< HEAD
   - `S.NO`, `INVESTOR NAME`, `AMOUNT CONTRIBUTED`, `APPLIED FROM`, `LOTS`, `APPLIED AMOUNT`, `ALLOTTED?`, `REFUND`, `PROFIT SHARE`, `TAX RESERVE`, `FINAL SETTLEMENT`.
   - Preview search and quick filter tabs (`All`, `Allotted`, `Non-Allotted`).
   - Table totals summary footer.
@@ -61,6 +92,17 @@ All financial formulas were mathematically derived, reconciled, and verified aga
   - Atomic persistence via Supabase RPC `submit_ipo_results`.
   - 80/20 Investor/Account Holder split automatically handled by database transaction.
   - Audit trail logging to `public.ipo_settlement_runs`.
+=======
+  - `S.NO`, `INVESTOR NAME`, `AMOUNT CONTRIBUTED`, `APPLIED FROM`, `LOTS`, `APPLIED AMOUNT`, `ALLOTTED?`, `REFUND`, `PROFIT SHARE`, `TAX RESERVE`, `FINAL SETTLEMENT`.
+  - Preview search and quick filter tabs (`All`, `Allotted`, `Non-Allotted`).
+  - Table totals summary footer.
+  - ` Copy 11-Col TSV for Excel` for instant clipboard export into spreadsheets.
+- **Review & Publish Safeguards (Section D):**
+  - Duplicate publication protection: Checks `COMPLETED` status, requires explicit confirmation before re-publishing, and disables buttons during API calls to prevent double submission.
+  - Atomic persistence via Supabase RPC `submit_ipo_results`.
+  - 80/20 Investor/Account Holder split automatically handled by database transaction.
+  - Audit trail logging to `public.ipo_settlement_runs`.
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
 ---
 
@@ -153,6 +195,7 @@ To test the automated settlement feature in the running application:
 2. Select any IPO in `PROCESSING` status (or change an IPO to `PROCESSING` via status controls).
 3. In the header action buttons, click ** Automated Settlement**.
 4. On `/admin/ipos/:ipoId/automated-settlement`:
+<<<<<<< HEAD
    - Inspect the top cards: verify IPO price, lot size, and total applicants.
    - In **1. Allotted Applicant Selection**, select 1 or 2 applicants (e.g., Chandra and Vishal).
    - In the selling inputs table below, enter selling prices (e.g. `56.66` and `61.81`) and charges (e.g. `40.93` and `40.93`).
@@ -169,4 +212,22 @@ To test the automated settlement feature in the running application:
    - Confirmation modal will appear.
    - On confirmation, results are atomically submitted.
    - Success screen confirms records published and status updated to `COMPLETED`.
+=======
+   - Inspect the top cards: verify IPO price, lot size, and total applicants.
+   - In **1. Allotted Applicant Selection**, select 1 or 2 applicants (e.g., Chandra and Vishal).
+   - In the selling inputs table below, enter selling prices (e.g. `56.66` and `61.81`) and charges (e.g. `40.93` and `40.93`).
+   - Click ** Calculate Results**.
+5. Inspect the generated **Calculation Summary**:
+   - Verify Effective Selling Price displays `₹59.24` (average of entered prices).
+   - Verify Distributable Profit and Sum of Profit Shares.
+   - Verify the `✓ Reconciled within ₹1` badge.
+6. Inspect the **Complete Settlement Preview Table**:
+   - Verify 11 columns are displayed with all applicants.
+   - Filter by `Allotted` or `Non-Allotted`.
+   - Click ** Copy 11-Col TSV for Excel** and paste into Excel to verify the formatting.
+7. Click ** Publish Results to Users**.
+   - Confirmation modal will appear.
+   - On confirmation, results are atomically submitted.
+   - Success screen confirms records published and status updated to `COMPLETED`.
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 8. Check user dashboard or history: the published results appear seamlessly in the user's profit/loss summary.

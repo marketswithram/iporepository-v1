@@ -293,5 +293,8 @@ DROP POLICY IF EXISTS "ipos_select_user" ON public.ipos;
 DROP POLICY IF EXISTS "ipos_select_all" ON public.ipos;
 CREATE POLICY "ipos_select_all" ON public.ipos
   FOR SELECT USING (TRUE);
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

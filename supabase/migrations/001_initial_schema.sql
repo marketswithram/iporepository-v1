@@ -108,5 +108,8 @@ $$;
 CREATE TRIGGER trg_profiles_updated_at  BEFORE UPDATE ON public.profiles  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_ipos_updated_at      BEFORE UPDATE ON public.ipos      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_results_updated_at   BEFORE UPDATE ON public.ipo_results FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

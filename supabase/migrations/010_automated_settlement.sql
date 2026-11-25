@@ -1,5 +1,8 @@
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 -- =============================================================================
 -- Migration 010: Automated IPO Settlement Support & Audit Snapshots
 -- =============================================================================
@@ -66,5 +69,8 @@ CREATE POLICY "settlement_runs_admin_all" ON public.ipo_settlement_runs
 
 -- Permissions
 GRANT ALL ON TABLE public.ipo_settlement_runs TO authenticated;
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

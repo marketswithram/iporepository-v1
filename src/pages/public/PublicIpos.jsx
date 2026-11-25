@@ -4,20 +4,32 @@ import { getPublicIpos } from '../../services/ipoService'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 
 export default function PublicIpos() {
+<<<<<<< HEAD
   const [ipos, setIpos] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+=======
+  const [ipos,    setIpos]    = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error,   setError]   = useState('')
+  const [page,    setPage]    = useState(1)
+  const [total,   setTotal]   = useState(0)
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   const PAGE_SIZE = 10
 
   useEffect(() => {
     setLoading(true)
     getPublicIpos({ page, pageSize: PAGE_SIZE })
+<<<<<<< HEAD
       .then(({ data, count }) => {
         setIpos(data)
         setTotal(count)
       })
+=======
+      .then(({ data, count }) => { setIpos(data); setTotal(count) })
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       .catch(() => setError('Failed to load IPOs.'))
       .finally(() => setLoading(false))
   }, [page])
@@ -26,9 +38,13 @@ export default function PublicIpos() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-fade-in">
       <div className="mb-8">
         <h1 className="page-title text-3xl">Open IPOs</h1>
+<<<<<<< HEAD
         <p className="text-gray-500 mt-1">
           Currently available IPOs. Log in to participate.
         </p>
+=======
+        <p className="text-gray-500 mt-1">Currently available IPOs. Log in to participate.</p>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       </div>
 
       {loading && (
@@ -41,6 +57,7 @@ export default function PublicIpos() {
 
       {!loading && ipos.length === 0 && !error && (
         <div className="text-center py-20">
+<<<<<<< HEAD
           <p className="text-4xl mb-4"> </p>
           <p className="text-xl font-semibold text-gray-700">
             No open IPOs right now
@@ -48,10 +65,16 @@ export default function PublicIpos() {
           <p className="text-gray-400 mt-2">
             Check back later or register to get notified.
           </p>
+=======
+          <p className="text-4xl mb-4">📋</p>
+          <p className="text-xl font-semibold text-gray-700">No open IPOs right now</p>
+          <p className="text-gray-400 mt-2">Check back later or register to get notified.</p>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+<<<<<<< HEAD
         {ipos.map((ipo) => (
           <div
             key={ipo.id}
@@ -63,6 +86,13 @@ export default function PublicIpos() {
                   to={`/ipos/${ipo.id}`}
                   className="font-bold text-gray-900 text-lg hover:text-blue-600 transition-colors"
                 >
+=======
+        {ipos.map(ipo => (
+          <div key={ipo.id} className="card p-6 hover:shadow-md transition-shadow duration-200">
+            <div className="flex items-start justify-between mb-3">
+              <div>
+                <Link to={`/ipos/${ipo.id}`} className="font-bold text-gray-900 text-lg hover:text-blue-600 transition-colors">
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                   {ipo.ipo_name}
                 </Link>
                 <p className="text-xs text-gray-400 mt-0.5">{ipo.ipo_code}</p>
@@ -72,9 +102,13 @@ export default function PublicIpos() {
             <div className="space-y-1.5 text-sm text-gray-600 mb-4">
               <div className="flex justify-between">
                 <span>Price</span>
+<<<<<<< HEAD
                 <span className="font-semibold text-gray-900">
                   {formatCurrency(ipo.ipo_price)}
                 </span>
+=======
+                <span className="font-semibold text-gray-900">{formatCurrency(ipo.ipo_price)}</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </div>
               <div className="flex justify-between">
                 <span>Start Date</span>
@@ -86,12 +120,17 @@ export default function PublicIpos() {
               </div>
             </div>
             <div className="flex gap-2">
+<<<<<<< HEAD
               <Link to={`/ipos/${ipo.id}`} className="btn btn-secondary flex-1">
                 View Details
               </Link>
               <Link to="/login" className="btn btn-primary flex-1">
                 Log In to Apply
               </Link>
+=======
+              <Link to={`/ipos/${ipo.id}`} className="btn btn-secondary flex-1">View Details</Link>
+              <Link to="/login" className="btn btn-primary flex-1">Log In to Apply</Link>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </div>
           </div>
         ))}
@@ -100,6 +139,7 @@ export default function PublicIpos() {
       {/* Pagination */}
       {total > PAGE_SIZE && (
         <div className="flex justify-center gap-2 mt-8">
+<<<<<<< HEAD
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
@@ -117,6 +157,11 @@ export default function PublicIpos() {
           >
             Next →
           </button>
+=======
+          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="btn btn-secondary btn-sm">← Prev</button>
+          <span className="px-3 py-1.5 text-sm text-gray-600">Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
+          <button onClick={() => setPage(p => p + 1)} disabled={page * PAGE_SIZE >= total} className="btn btn-secondary btn-sm">Next →</button>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         </div>
       )}
     </div>

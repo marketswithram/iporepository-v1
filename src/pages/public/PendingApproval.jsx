@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
@@ -41,7 +44,11 @@ export default function PendingApproval() {
               </>
             ) : (
               <>
+<<<<<<< HEAD
                 Welcome <span className="font-semibold text-slate-900">{profile?.full_name || 'Member'}</span>! Your email has been verified.&#x20;
+=======
+                Welcome <span className="font-semibold text-slate-900">{profile?.full_name || 'Member'}</span>! Your email has been verified. 
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 For group investment security, every new account must be verified and approved by the administrator before accessing the IPO dashboard.
               </>
             )}
@@ -52,12 +59,18 @@ export default function PendingApproval() {
               <span className="text-slate-400">Account Username:</span>
               <span className="font-mono font-semibold text-slate-800">@{profile?.username || '—'}</span>
             </div>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <div className="flex justify-between items-center py-1 border-b border-slate-200/50">
               <span className="text-slate-400">Email:</span>
               <span className="font-mono text-slate-800">{profile?.email || '—'}</span>
             </div>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <div className="flex justify-between items-center py-1">
               <span className="text-slate-400">Registration Date:</span>
               <span className="font-medium text-slate-800">
@@ -73,7 +86,10 @@ export default function PendingApproval() {
             >
               🔄 Check Approval Status
             </button>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <button
               onClick={async () => { await signOut(); navigate('/login') }}
               className="btn btn-secondary w-full sm:w-auto px-6 py-2.5"

@@ -1,10 +1,16 @@
 import { useEffect, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+<<<<<<< HEAD
 import {
   getUserParticipatedIpos,
   getUserProfitLossSummary,
 } from '../../services/ipoService'
+=======
+import { getUserParticipatedIpos, getUserProfitLossSummary } from '../../services/ipoService'
+
+
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
 function formatINR(val) {
   const num = Number(val) || 0
@@ -15,17 +21,22 @@ function formatDisplayDate(dateStr) {
   if (!dateStr) return '—'
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return dateStr
+<<<<<<< HEAD
   return d.toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   })
+=======
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }
 
 function formatDisplayTime(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return ''
+<<<<<<< HEAD
   return d
     .toLocaleTimeString('en-US', {
       hour: '2-digit',
@@ -33,6 +44,9 @@ function formatDisplayTime(dateStr) {
       hour12: true,
     })
     .toLowerCase()
+=======
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).toLowerCase()
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }
 
 export default function History() {
@@ -59,11 +73,15 @@ export default function History() {
         setLoading(true)
         if (profile?.id) {
           const [partRes, sumRes] = await Promise.allSettled([
+<<<<<<< HEAD
             getUserParticipatedIpos({
               page: 1,
               pageSize: 100,
               userId: profile.id,
             }),
+=======
+            getUserParticipatedIpos({ page: 1, pageSize: 100, userId: profile.id }),
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             getUserProfitLossSummary(profile.id),
           ])
           if (isMounted) {
@@ -82,9 +100,13 @@ export default function History() {
       }
     }
     load()
+<<<<<<< HEAD
     return () => {
       isMounted = false
     }
+=======
+    return () => { isMounted = false }
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   }, [profile?.id])
 
   const hasRealData = participations.length > 0
@@ -114,7 +136,11 @@ export default function History() {
     const companySet = new Set()
 
     for (const p of participations) {
+<<<<<<< HEAD
       const ipo = Array.isArray(p.ipos) ? p.ipos[0] : p.ipos || {}
+=======
+      const ipo = Array.isArray(p.ipos) ? p.ipos[0] : (p.ipos || {})
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       if (ipo?.ipo_name) companySet.add(ipo.ipo_name)
       const r = Array.isArray(p.ipo_results) ? p.ipo_results[0] : p.ipo_results
       const price = Number(ipo?.ipo_price || 14880)
@@ -129,10 +155,16 @@ export default function History() {
           missed++
         }
         // Use user's actual profit share (80% / 20% / 100%)
+<<<<<<< HEAD
         const uProfit =
           p.user_profit !== undefined
             ? Number(p.user_profit)
             : Number(r.profit_amount ?? 0)
+=======
+        const uProfit = p.user_profit !== undefined
+          ? Number(p.user_profit)
+          : Number(r.profit_amount ?? 0)
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         totalProfit += uProfit
       } else {
         blockedCap += bidAmt
@@ -140,6 +172,7 @@ export default function History() {
       }
     }
 
+<<<<<<< HEAD
     const finalRealizedProfit =
       dbSummary?.net_profit !== undefined
         ? Number(dbSummary.net_profit)
@@ -148,6 +181,14 @@ export default function History() {
     const totalApps = participations.length
     const winRate =
       totalApps > 0 ? ((allotted / totalApps) * 100).toFixed(1) : '0.0'
+=======
+    const finalRealizedProfit = dbSummary?.net_profit !== undefined
+      ? Number(dbSummary.net_profit)
+      : totalProfit
+
+    const totalApps = participations.length
+    const winRate = totalApps > 0 ? ((allotted / totalApps) * 100).toFixed(1) : '0.0'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
     return {
       totalApplications: totalApps,
@@ -156,8 +197,12 @@ export default function History() {
       missed,
       winRate,
       realizedProfit: finalRealizedProfit,
+<<<<<<< HEAD
       blockedCapital:
         blockedCap > 0 ? blockedCap : activeBids > 0 ? activeBids * 14880 : 0,
+=======
+      blockedCapital: blockedCap > 0 ? blockedCap : (activeBids > 0 ? activeBids * 14880 : 0),
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       activeBidsCount: activeBids,
       totalCapital: totalCap,
     }
@@ -170,7 +215,11 @@ export default function History() {
     }
 
     return participations.map((p) => {
+<<<<<<< HEAD
       const ipo = Array.isArray(p.ipos) ? p.ipos[0] : p.ipos || {}
+=======
+      const ipo = Array.isArray(p.ipos) ? p.ipos[0] : (p.ipos || {})
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       const r = Array.isArray(p.ipo_results) ? p.ipo_results[0] : p.ipo_results
       const ipoName = ipo.ipo_name || p.ipo_name || ipo.ipo_code || 'IPO'
       const lots = Number(r?.lots || 1)
@@ -186,10 +235,16 @@ export default function History() {
       let settlementSub = 'UPI ASBA Blocked'
       let settlementColor = 'blue'
 
+<<<<<<< HEAD
       const uProfit =
         p.user_profit !== undefined
           ? Number(p.user_profit)
           : Number(r?.profit_amount ?? 0)
+=======
+      const uProfit = p.user_profit !== undefined
+        ? Number(p.user_profit)
+        : Number(r?.profit_amount ?? 0)
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
       if (r) {
         if (r.allotted) {
@@ -204,9 +259,13 @@ export default function History() {
           statusLabel = 'Rejected'
           amountType = 'Released'
           settlementTitle = 'Mandate Released'
+<<<<<<< HEAD
           settlementSub = r.refund_amount
             ? `₹${formatINR(r.refund_amount)} unblocked`
             : 'Mandate revoked'
+=======
+          settlementSub = r.refund_amount ? `₹${formatINR(r.refund_amount)} unblocked` : 'Mandate revoked'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           settlementColor = 'slate'
         } else {
           status = 'PENDING'
@@ -220,23 +279,33 @@ export default function History() {
         // Show actual profit gained by user from this IPO
         if (uProfit > 0) {
           profitText = `+₹${formatINR(uProfit)}`
+<<<<<<< HEAD
           profitSub =
             p.user_role === 'INVESTOR'
               ? '80% Investor Share'
               : p.user_role === 'ACCOUNT_HOLDER'
                 ? '20% Acct. Holder Share'
                 : 'Realized Gain'
+=======
+          profitSub = p.user_role === 'INVESTOR' ? '80% Investor Share'
+                    : p.user_role === 'ACCOUNT_HOLDER' ? '20% Acct. Holder Share'
+                    : 'Realized Gain'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         } else if (uProfit < 0) {
           profitText = `-₹${formatINR(Math.abs(uProfit))}`
           profitSub = 'Loss Share'
         } else {
           profitText = '₹0'
+<<<<<<< HEAD
           profitSub =
             p.user_role === 'ACCOUNT_HOLDER' && Number(r.profit_amount ?? 0) < 0
               ? 'Investor bears the loss' // a loss is borne by the investor; the account holder bears none
               : r.refund_amount
                 ? 'Refunded'
                 : 'No Gain'
+=======
+          profitSub = r.refund_amount ? 'Refunded' : 'No Gain'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         }
       } else if (ipo.status === 'OPEN') {
         status = 'APPLIED'
@@ -249,6 +318,7 @@ export default function History() {
       }
 
       const dateObj = new Date(p.created_at)
+<<<<<<< HEAD
       const year = !isNaN(dateObj.getTime())
         ? dateObj.getFullYear().toString()
         : '2026'
@@ -259,6 +329,15 @@ export default function History() {
           : p.user_role === 'ACCOUNT_HOLDER' && p.investor?.full_name
             ? `For ${p.investor.full_name}`
             : userName
+=======
+      const year = !isNaN(dateObj.getTime()) ? dateObj.getFullYear().toString() : '2026'
+
+      const holderDisplay = p.user_role === 'INVESTOR' && p.profiles?.full_name
+        ? `Via ${p.profiles.full_name}`
+        : p.user_role === 'ACCOUNT_HOLDER' && p.investor?.full_name
+        ? `For ${p.investor.full_name}`
+        : userName
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
       return {
         id: p.id,
@@ -280,10 +359,14 @@ export default function History() {
         date: formatDisplayDate(p.created_at),
         time: formatDisplayTime(p.created_at),
         year,
+<<<<<<< HEAD
         category:
           p.user_role === 'INVESTOR' || p.participation_type === 'INVESTOR'
             ? 'Retail Individual'
             : 'Account Holder',
+=======
+        category: p.participation_type === 'INVESTOR' ? 'Retail Individual' : 'Account Holder',
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         isDemo: false,
       }
     })
@@ -310,9 +393,13 @@ export default function History() {
     return {
       all: ledgerItems.length,
       allotted: ledgerItems.filter((i) => i.status === 'SELECTED').length,
+<<<<<<< HEAD
       pending: ledgerItems.filter(
         (i) => i.status === 'PENDING' || i.status === 'APPLIED',
       ).length,
+=======
+      pending: ledgerItems.filter((i) => i.status === 'PENDING' || i.status === 'APPLIED').length,
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       refunded: ledgerItems.filter((i) => i.status === 'REJECTED').length,
     }
   }, [ledgerItems])
@@ -327,18 +414,26 @@ export default function History() {
         const matchesCode = (item.code || '').toLowerCase().includes(q)
         const matchesHolder = item.holder.toLowerCase().includes(q)
         const matchesStatus = item.statusLabel.toLowerCase().includes(q)
+<<<<<<< HEAD
         if (!matchesName && !matchesCode && !matchesHolder && !matchesStatus)
           return false
+=======
+        if (!matchesName && !matchesCode && !matchesHolder && !matchesStatus) return false
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       }
 
       // Quick filter tabs
       if (quickFilter === 'ALLOTTED' && item.status !== 'SELECTED') return false
+<<<<<<< HEAD
       if (
         quickFilter === 'PENDING' &&
         item.status !== 'PENDING' &&
         item.status !== 'APPLIED'
       )
         return false
+=======
+      if (quickFilter === 'PENDING' && item.status !== 'PENDING' && item.status !== 'APPLIED') return false
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       if (quickFilter === 'REFUNDED' && item.status !== 'REJECTED') return false
 
       // Year filter
@@ -346,6 +441,7 @@ export default function History() {
 
       // Status dropdown
       if (selectedStatus !== 'ALL') {
+<<<<<<< HEAD
         if (selectedStatus === 'SELECTED' && item.status !== 'SELECTED')
           return false
         if (selectedStatus === 'PENDING' && item.status !== 'PENDING')
@@ -373,6 +469,20 @@ export default function History() {
     selectedStatus,
     selectedCategory,
   ])
+=======
+        if (selectedStatus === 'SELECTED' && item.status !== 'SELECTED') return false
+        if (selectedStatus === 'PENDING' && item.status !== 'PENDING') return false
+        if (selectedStatus === 'APPLIED' && item.status !== 'APPLIED') return false
+        if (selectedStatus === 'REJECTED' && item.status !== 'REJECTED') return false
+      }
+
+      // Category filter
+      if (selectedCategory !== 'ALL' && !item.category.includes(selectedCategory)) return false
+
+      return true
+    })
+  }, [ledgerItems, searchQuery, quickFilter, selectedYear, selectedStatus, selectedCategory])
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
   // Pagination
   const totalPages = Math.ceil(filteredItems.length / pageSize) || 1
@@ -383,6 +493,7 @@ export default function History() {
 
   // Export to CSV handler
   const handleExportCsv = () => {
+<<<<<<< HEAD
     const headers = [
       'IPO Name',
       'Demat Info',
@@ -394,6 +505,9 @@ export default function History() {
       'Date',
       'Time',
     ]
+=======
+    const headers = ['IPO Name', 'Demat Info', 'Lots', 'Amount', 'Status', 'Profit/Gain', 'Settlement', 'Date', 'Time']
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     const rows = filteredItems.map((item) => [
       `"${item.name.replace(/"/g, '""')}"`,
       `"${item.dematInfo}"`,
@@ -405,10 +519,14 @@ export default function History() {
       `"${item.date}"`,
       `"${item.time}"`,
     ])
+<<<<<<< HEAD
     const csvContent = [
       headers.join(','),
       ...rows.map((r) => r.join(',')),
     ].join('\n')
+=======
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -422,15 +540,21 @@ export default function History() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">
+<<<<<<< HEAD
         <div className="w-12 h-12 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin mb-4"></div>
         <p className="text-sm font-semibold text-slate-600">
           Loading your bidding ledger…
         </p>
+=======
+        <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mb-4"></div>
+        <p className="text-sm font-semibold text-slate-600">Loading your bidding ledger…</p>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       </div>
     )
   }
 
   return (
+<<<<<<< HEAD
     <div
       className="p-6 lg:p-10 max-w-7xl mx-auto w-full space-y-6 flex-1 animate-fade-in"
       data-purpose="ipo-history-dashboard"
@@ -451,6 +575,17 @@ export default function History() {
             <span className="text-emerald-600 font-medium">
               Demat Synced 2m ago
             </span>
+=======
+    <div className="p-6 lg:p-10 max-w-7xl mx-auto w-full space-y-6 flex-1 animate-fade-in" data-purpose="ipo-history-dashboard">
+      {/* BEGIN: PageHeaderSection */}
+      <section className="flex flex-col md:flex-row md:items-center justify-between gap-4" data-purpose="page-title-and-actions">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">IPO History &amp; Bidding Ledger</h1>
+          <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
+            Complete audit trail of submitted bids, allotment statuses, demat unblocking &amp; realized listing alpha
+            <span className="inline-block w-1 h-1 rounded-full bg-slate-300"></span>
+            <span className="text-indigo-600 font-medium">Demat Synced 2m ago</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           </p>
         </div>
 
@@ -462,6 +597,7 @@ export default function History() {
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all"
             type="button"
           >
+<<<<<<< HEAD
             <svg
               className="w-4 h-4 text-slate-500"
               fill="none"
@@ -474,6 +610,10 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2"
               ></path>
+=======
+            <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
             <span>Export Ledger (CSV)</span>
           </button>
@@ -481,6 +621,7 @@ export default function History() {
           {/* Primary CTA Apply Button */}
           <Link
             to="/user/ipos"
+<<<<<<< HEAD
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-all active:scale-[0.98]"
           >
             <svg
@@ -495,6 +636,12 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2.5"
               ></path>
+=======
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-luxury-btn transition-all active:scale-[0.98]"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
             <span>Apply for IPO</span>
           </Link>
@@ -503,6 +650,7 @@ export default function History() {
       {/* END: PageHeaderSection */}
 
       {/* BEGIN: MetricsSummaryCards */}
+<<<<<<< HEAD
       <section
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         data-purpose="metric-summary-cards"
@@ -538,6 +686,23 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2"
               ></path>
+=======
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-purpose="metric-summary-cards">
+        {/* Total Applications Card */}
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card-subtle hover:border-slate-300 transition-all flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Applications</span>
+            <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 border border-slate-200/60 px-2 py-0.5 rounded-full">All-time</span>
+          </div>
+          <div className="mt-3 flex items-baseline justify-between">
+            <div>
+              <span className="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">{summary.totalApplications}</span>
+              <p className="text-xs text-slate-500 mt-1">Across {summary.companiesCount} {summary.companiesCount === 1 ? 'Company' : 'Companies'}</p>
+            </div>
+            {/* Sparkline */}
+            <svg className="w-16 h-7 text-indigo-500 stroke-current fill-none shrink-0" viewBox="0 0 64 24">
+              <path d="M2 18 L16 14 L28 17 L42 8 L54 11 L62 4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
           </div>
         </div>
@@ -545,16 +710,22 @@ export default function History() {
         {/* Allotment Hit Rate Card */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card-subtle hover:border-slate-300 transition-all flex flex-col justify-between">
           <div className="flex items-start justify-between">
+<<<<<<< HEAD
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Allotment Win Rate
             </span>
             <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
               {summary.winRate}% Win
             </span>
+=======
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Allotment Win Rate</span>
+            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">{summary.winRate}% Win</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <div>
               <div className="flex items-baseline gap-1">
+<<<<<<< HEAD
                 <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
                   {summary.allotted}
                 </span>
@@ -578,6 +749,18 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2"
               ></path>
+=======
+                <span className="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">{summary.allotted}</span>
+                <span className="text-xs text-slate-400 font-medium font-mono">/ {summary.totalApplications} bids</span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {summary.allotted} Allotted • {summary.missed} Missed
+              </p>
+            </div>
+            {/* Sparkline */}
+            <svg className="w-16 h-7 text-emerald-500 stroke-current fill-none shrink-0" viewBox="0 0 64 24">
+              <path d="M2 20 L18 16 L32 18 L46 9 L62 5" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
           </div>
         </div>
@@ -585,6 +768,7 @@ export default function History() {
         {/* Realized Profit Card */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card-subtle hover:border-slate-300 transition-all flex flex-col justify-between">
           <div className="flex items-start justify-between">
+<<<<<<< HEAD
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Realized Profit
             </span>
@@ -612,6 +796,19 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2.2"
               ></path>
+=======
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Realized Profit</span>
+            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">+18.4% YoY</span>
+          </div>
+          <div className="mt-3 flex items-baseline justify-between">
+            <div>
+              <span className="text-3xl font-extrabold text-emerald-600 tracking-tight font-mono">₹{formatINR(summary.realizedProfit)}</span>
+              <p className="text-xs text-slate-500 mt-1">Booked in {yearRange}</p>
+            </div>
+            {/* Sparkline */}
+            <svg className="w-16 h-7 text-emerald-600 stroke-current fill-none shrink-0" viewBox="0 0 64 24">
+              <path d="M2 19 L15 15 L30 16 L45 8 L62 3" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
           </div>
         </div>
@@ -619,6 +816,7 @@ export default function History() {
         {/* Total Capital Deployed Card */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card-subtle hover:border-slate-300 transition-all flex flex-col justify-between">
           <div className="flex items-start justify-between">
+<<<<<<< HEAD
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Blocked Capital
             </span>
@@ -647,6 +845,19 @@ export default function History() {
                 strokeLinejoin="round"
                 strokeWidth="2"
               ></path>
+=======
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Blocked Capital</span>
+            <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full">Active Mandates</span>
+          </div>
+          <div className="mt-3 flex items-baseline justify-between">
+            <div>
+              <span className="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">₹{formatINR(summary.blockedCapital)}</span>
+              <p className="text-xs text-slate-500 mt-1">{summary.activeBidsCount || 3} Active ASBA bids</p>
+            </div>
+            {/* Sparkline */}
+            <svg className="w-16 h-7 text-indigo-500 stroke-current fill-none shrink-0" viewBox="0 0 64 24">
+              <path d="M2 12 L14 17 L29 11 L44 15 L62 8" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </svg>
           </div>
         </div>
@@ -654,6 +865,7 @@ export default function History() {
       {/* END: MetricsSummaryCards */}
 
       {/* BEGIN: FilterAndSearchControlBar */}
+<<<<<<< HEAD
       <section
         className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card-subtle space-y-3"
         data-purpose="ledger-filter-controls"
@@ -681,6 +893,19 @@ export default function History() {
                 setCurrentPage(1)
               }}
               className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+=======
+      <section className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-card-subtle space-y-3" data-purpose="ledger-filter-controls">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          {/* Search within table */}
+          <div className="relative flex-1">
+            <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+            </svg>
+            <input
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1) }}
+              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               placeholder="Filter by company name, scrip, application ID or mandate..."
               type="text"
             />
@@ -691,6 +916,7 @@ export default function History() {
             {/* Year / Period Filter */}
             <select
               value={selectedYear}
+<<<<<<< HEAD
               onChange={(e) => {
                 setSelectedYear(e.target.value)
                 setCurrentPage(1)
@@ -702,17 +928,30 @@ export default function History() {
                 <option key={yr} value={yr}>
                   Year {yr}
                 </option>
+=======
+              onChange={(e) => { setSelectedYear(e.target.value); setCurrentPage(1) }}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:bg-white focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+            >
+              <option value="ALL">All Years</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={yr}>Year {yr}</option>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               ))}
             </select>
 
             {/* Allotment Status Dropdown */}
             <select
               value={selectedStatus}
+<<<<<<< HEAD
               onChange={(e) => {
                 setSelectedStatus(e.target.value)
                 setCurrentPage(1)
               }}
               className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:bg-white focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer"
+=======
+              onChange={(e) => { setSelectedStatus(e.target.value); setCurrentPage(1) }}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:bg-white focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             >
               <option value="ALL">All Statuses</option>
               <option value="SELECTED">Selected (Allotted)</option>
@@ -724,11 +963,16 @@ export default function History() {
             {/* Category Tier */}
             <select
               value={selectedCategory}
+<<<<<<< HEAD
               onChange={(e) => {
                 setSelectedCategory(e.target.value)
                 setCurrentPage(1)
               }}
               className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:bg-white focus:ring-emerald-500/20 focus:border-emerald-500 transition-all cursor-pointer"
+=======
+              onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1) }}
+              className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-medium focus:bg-white focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             >
               <option value="ALL">All Categories</option>
               <option value="Retail Individual">Retail Individual</option>
@@ -740,6 +984,7 @@ export default function History() {
 
         {/* Quick Filter Category Tabs */}
         <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100 overflow-x-auto">
+<<<<<<< HEAD
           <span className="text-[11px] font-semibold text-slate-400 mr-2 shrink-0">
             Quick View:
           </span>
@@ -751,12 +996,21 @@ export default function History() {
             className={`px-3 py-1 text-xs font-medium rounded-full transition-colors shrink-0 ${
               quickFilter === 'ALL'
                 ? 'bg-emerald-600 text-white shadow-sm font-bold'
+=======
+          <span className="text-[11px] font-semibold text-slate-400 mr-2 shrink-0">Quick View:</span>
+          <button
+            onClick={() => { setQuickFilter('ALL'); setCurrentPage(1) }}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-colors shrink-0 ${
+              quickFilter === 'ALL'
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             All ({counts.all})
           </button>
           <button
+<<<<<<< HEAD
             onClick={() => {
               setQuickFilter('ALLOTTED')
               setCurrentPage(1)
@@ -764,12 +1018,19 @@ export default function History() {
             className={`px-3 py-1 text-xs font-medium rounded-full transition-colors shrink-0 ${
               quickFilter === 'ALLOTTED'
                 ? 'bg-emerald-600 text-white shadow-sm font-bold'
+=======
+            onClick={() => { setQuickFilter('ALLOTTED'); setCurrentPage(1) }}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-colors shrink-0 ${
+              quickFilter === 'ALLOTTED'
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             Allotted ({counts.allotted})
           </button>
           <button
+<<<<<<< HEAD
             onClick={() => {
               setQuickFilter('PENDING')
               setCurrentPage(1)
@@ -777,12 +1038,19 @@ export default function History() {
             className={`px-3 py-1 text-xs font-medium rounded-full transition-colors shrink-0 ${
               quickFilter === 'PENDING'
                 ? 'bg-emerald-600 text-white shadow-sm font-bold'
+=======
+            onClick={() => { setQuickFilter('PENDING'); setCurrentPage(1) }}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-colors shrink-0 ${
+              quickFilter === 'PENDING'
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
             Pending Result ({counts.pending})
           </button>
           <button
+<<<<<<< HEAD
             onClick={() => {
               setQuickFilter('REFUNDED')
               setCurrentPage(1)
@@ -790,6 +1058,12 @@ export default function History() {
             className={`px-3 py-1 text-xs font-medium rounded-full transition-colors shrink-0 ${
               quickFilter === 'REFUNDED'
                 ? 'bg-emerald-600 text-white shadow-sm font-bold'
+=======
+            onClick={() => { setQuickFilter('REFUNDED'); setCurrentPage(1) }}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded-lg transition-colors shrink-0 ${
+              quickFilter === 'REFUNDED'
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -800,14 +1074,19 @@ export default function History() {
       {/* END: FilterAndSearchControlBar */}
 
       {/* BEGIN: IPOLedgerTableSection */}
+<<<<<<< HEAD
       <section
         className="bg-white rounded-2xl border border-slate-200/90 shadow-card-subtle overflow-hidden"
         data-purpose="ipo-ledger-table-container"
       >
+=======
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-card-subtle overflow-hidden" data-purpose="ipo-ledger-table-container">
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+<<<<<<< HEAD
                 <th className="py-3.5 px-4 font-semibold" scope="col">
                   IPO
                 </th>
@@ -835,6 +1114,15 @@ export default function History() {
                 >
                   Action
                 </th>
+=======
+                <th className="py-3.5 px-4 font-semibold" scope="col">IPO</th>
+                <th className="py-3.5 px-4 font-semibold" scope="col">Lots</th>
+                <th className="py-3.5 px-4 font-semibold" scope="col">Allotment Status</th>
+                <th className="py-3.5 px-4 font-semibold text-right" scope="col">Profit</th>
+                <th className="py-3.5 px-4 font-semibold" scope="col">Settlement &amp; ASBA</th>
+                <th className="py-3.5 px-4 font-semibold" scope="col">Bid Date</th>
+                <th className="py-3.5 px-4 font-semibold text-center" scope="col">Action</th>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -842,6 +1130,7 @@ export default function History() {
                 <tr>
                   <td colSpan="7" className="py-16 text-center text-slate-400">
                     <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+<<<<<<< HEAD
                       <svg
                         className="w-6 h-6"
                         fill="none"
@@ -867,6 +1156,19 @@ export default function History() {
                     <Link
                       to="/user/ipos"
                       className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-all"
+=======
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <p className="text-sm font-bold text-slate-700">No IPO records found</p>
+                    <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                      You haven&apos;t participated in any IPOs yet. Once you apply for an IPO, your bidding history and results will appear here.
+                    </p>
+                    <Link
+                      to="/user/ipos"
+                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     >
                       <span>Explore Available IPOs</span>
                       <span>→</span>
@@ -876,6 +1178,7 @@ export default function History() {
               ) : displayedItems.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-400">
+<<<<<<< HEAD
                     <p className="text-sm font-semibold text-slate-500">
                       No participations match your filter criteria
                     </p>
@@ -888,6 +1191,12 @@ export default function History() {
                         setQuickFilter('ALL')
                       }}
                       className="text-xs text-emerald-600 font-semibold hover:underline mt-1 inline-block"
+=======
+                    <p className="text-sm font-semibold text-slate-500">No participations match your filter criteria</p>
+                    <button
+                      onClick={() => { setSearchQuery(''); setSelectedYear('ALL'); setSelectedStatus('ALL'); setSelectedCategory('ALL'); setQuickFilter('ALL') }}
+                      className="text-xs text-indigo-600 font-semibold hover:underline mt-1 inline-block"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     >
                       Clear all filters
                     </button>
@@ -895,6 +1204,7 @@ export default function History() {
                 </tr>
               ) : (
                 displayedItems.map((item) => {
+<<<<<<< HEAD
                   const targetDetailUrl = item.isDemo
                     ? '#'
                     : `/user/ipos/${item.id}`
@@ -903,18 +1213,31 @@ export default function History() {
                       key={item.id}
                       className="hover:bg-slate-50/80 transition-colors"
                     >
+=======
+                  const targetDetailUrl = item.isDemo ? '#' : `/user/ipos/${item.id}`
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                       {/* IPO */}
                       <td className="py-4 px-4">
                         <Link
                           to={targetDetailUrl}
+<<<<<<< HEAD
                           className="font-bold text-slate-900 hover:text-emerald-600 transition-colors block text-xs"
+=======
+                          className="font-bold text-slate-900 hover:text-indigo-600 transition-colors block text-xs"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         >
                           {item.name}
                         </Link>
                         {item.code && item.code !== item.name && (
+<<<<<<< HEAD
                           <span className="text-[10px] text-slate-400">
                             {item.code}
                           </span>
+=======
+                          <span className="text-[10px] font-mono text-slate-400">{item.code}</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         )}
                       </td>
 
@@ -946,8 +1269,13 @@ export default function History() {
                           </span>
                         )}
                         {item.status === 'APPLIED' && (
+<<<<<<< HEAD
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+=======
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/70">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                             Applied
                           </span>
                         )}
@@ -957,6 +1285,7 @@ export default function History() {
                       <td className="py-4 px-4 text-right whitespace-nowrap">
                         {item.userProfit > 0 ? (
                           <>
+<<<<<<< HEAD
                             <div className="font-bold text-emerald-600 text-xs">
                               {item.profitText}
                             </div>
@@ -983,6 +1312,20 @@ export default function History() {
                                 {item.profitSub}
                               </div>
                             )}
+=======
+                            <div className="font-bold text-emerald-600 font-mono text-xs">{item.profitText}</div>
+                            <div className="text-[10px] font-semibold text-emerald-700/80 mt-0.5">{item.profitSub}</div>
+                          </>
+                        ) : item.userProfit < 0 ? (
+                          <>
+                            <div className="font-bold text-rose-600 font-mono text-xs">{item.profitText}</div>
+                            <div className="text-[10px] font-semibold text-rose-600/80 mt-0.5">{item.profitSub}</div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="font-medium text-slate-500 font-mono text-xs">{item.profitText}</div>
+                            {item.profitSub && <div className="text-[10px] text-slate-400 mt-0.5">{item.profitSub}</div>}
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                           </>
                         )}
                       </td>
@@ -990,6 +1333,7 @@ export default function History() {
                       {/* Settlement & ASBA */}
                       <td className="py-4 px-4 whitespace-nowrap">
                         <div className="font-medium text-slate-800 flex items-center gap-1.5">
+<<<<<<< HEAD
                           {item.settlementColor === 'emerald' && (
                             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                           )}
@@ -1007,23 +1351,40 @@ export default function History() {
                         <div className="text-[11px] text-slate-400 mt-0.5">
                           {item.settlementSub}
                         </div>
+=======
+                          {item.settlementColor === 'emerald' && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
+                          {item.settlementColor === 'amber' && <span className="w-2 h-2 rounded-full bg-amber-400"></span>}
+                          {item.settlementColor === 'slate' && <span className="w-2 h-2 rounded-full bg-slate-400"></span>}
+                          {item.settlementColor === 'blue' && <span className="w-2 h-2 rounded-full bg-blue-500"></span>}
+                          {item.settlementTitle}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">{item.settlementSub}</div>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                       </td>
 
                       {/* Bid Date */}
                       <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
                         <div>{item.date}</div>
+<<<<<<< HEAD
                         {item.time && (
                           <div className="text-[10px] text-slate-400">
                             {item.time}
                           </div>
                         )}
+=======
+                        {item.time && <div className="text-[10px] text-slate-400 font-mono">{item.time}</div>}
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                       </td>
 
                       {/* Action */}
                       <td className="py-4 px-4 text-center whitespace-nowrap">
                         <Link
                           to={targetDetailUrl}
+<<<<<<< HEAD
                           className="inline-flex items-center text-xs font-semibold text-emerald-600 hover:text-emerald-800 hover:underline"
+=======
+                          className="inline-flex items-center text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         >
                           View →
                         </Link>
@@ -1037,6 +1398,7 @@ export default function History() {
         </div>
 
         {/* Table Footer: Pagination & CDSL Verification Indicator */}
+<<<<<<< HEAD
         <div
           className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4"
           data-purpose="table-pagination-footer"
@@ -1061,6 +1423,19 @@ export default function History() {
                   d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
                   fillRule="evenodd"
                 ></path>
+=======
+        <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4" data-purpose="table-pagination-footer">
+          {/* Gateway Status */}
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span className="font-medium text-slate-700">
+              Showing {displayedItems.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{' '}
+              {Math.min(currentPage * pageSize, filteredItems.length)} of {filteredItems.length} Applications
+            </span>
+            <span className="text-slate-300">•</span>
+            <span className="flex items-center gap-1.5 text-slate-500 text-[11px]">
+              <svg className="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
+                <path clipRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fillRule="evenodd"></path>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </svg>
               Verified CDSL / NSDL Settlement Gateway
             </span>
@@ -1081,7 +1456,11 @@ export default function History() {
                 onClick={() => setCurrentPage(i + 1)}
                 className={`w-8 h-8 text-xs font-semibold rounded-lg transition-colors ${
                   currentPage === i + 1
+<<<<<<< HEAD
                     ? 'text-white bg-emerald-600 shadow-sm'
+=======
+                    ? 'text-white bg-indigo-600 shadow-sm'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >

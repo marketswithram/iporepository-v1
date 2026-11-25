@@ -245,5 +245,8 @@ $$;
 GRANT EXECUTE ON FUNCTION public.admin_set_user_approval(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_create_user(TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
 
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

@@ -89,5 +89,9 @@ BEGIN
 END;
 $$;
 
+<<<<<<< HEAD
 GRANT EXECUTE ON FUNCTION public.update_my_pan(TEXT) TO authenticated;
 
+=======
+GRANT EXECUTE ON FUNCTION public.update_my_pan(TEXT) TO authenticated;
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

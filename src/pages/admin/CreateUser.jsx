@@ -4,7 +4,10 @@ import { adminCreateUser } from '../../services/ipoService'
 
 export default function CreateUser() {
   const navigate = useNavigate()
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   const [form, setForm] = useState({
     fullName: '',
     username: '',
@@ -13,7 +16,10 @@ export default function CreateUser() {
     role: 'user',
     autoApprove: true,
   })
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -21,6 +27,7 @@ export default function CreateUser() {
 
   const validate = () => {
     const e = {}
+<<<<<<< HEAD
 
     if (!form.fullName.trim()) e.fullName = 'Full name is required'
 
@@ -36,22 +43,40 @@ export default function CreateUser() {
     if (!form.password) e.password = 'Password is required'
     else if (form.password.length < 6) e.password = 'Minimum 6 characters'
 
+=======
+    if (!form.fullName.trim()) e.fullName = 'Full name is required'
+    if (!form.username.trim()) e.username = 'Username is required'
+    else if (form.username.length < 3) e.username = 'Minimum 3 characters'
+    else if (!/^[a-zA-Z0-9_.-]+$/.test(form.username)) e.username = 'Letters, numbers, _ . - only'
+    if (!form.email.trim()) e.email = 'Email address is required'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Invalid email address'
+    if (!form.password) e.password = 'Password is required'
+    else if (form.password.length < 6) e.password = 'Minimum 6 characters'
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     return e
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+<<<<<<< HEAD
     setApiError()
 
     const errs = validate()
 
+=======
+    setApiError('')
+    const errs = validate()
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     if (Object.keys(errs).length > 0) {
       setErrors(errs)
       return
     }
 
     setLoading(true)
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     try {
       const res = await adminCreateUser({
         email: form.email.trim(),
@@ -76,18 +101,27 @@ export default function CreateUser() {
       })
     } catch (err) {
       console.error('Create user error:', err)
+<<<<<<< HEAD
       setApiError(
         err?.message ||
           'Failed to create user. Please verify email and username uniqueness.',
       )
+=======
+      setApiError(err?.message || 'Failed to create user. Please verify email and username uniqueness.')
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     } finally {
       setLoading(false)
     }
   }
 
   const set = (field) => (e) => {
+<<<<<<< HEAD
     setForm((p) => ({ ...p, [field]: e.target.value }))
     setErrors((p) => ({ ...p, [field]: '' }))
+=======
+    setForm(p => ({ ...p, [field]: e.target.value }))
+    setErrors(p => ({ ...p, [field]: '' }))
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     setApiError('')
   }
 
@@ -95,6 +129,7 @@ export default function CreateUser() {
     return (
       <div className="max-w-xl mx-auto py-10 animate-slide-up">
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-luxury-card p-8 sm:p-10 text-center">
+<<<<<<< HEAD
           <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4 text-3xl"></div>
 
           <h2 className="text-2xl font-bold text-slate-900 mb-1">
@@ -104,12 +139,21 @@ export default function CreateUser() {
           <p className="text-xs text-slate-500 mb-6">
             The user has been registered, auto-verified, and marked as{' '}
             <strong className="text-emerald-700">APPROVED</strong>.
+=======
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto mb-4 text-3xl">
+            🎉
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900 mb-1">User Account Created!</h2>
+          <p className="text-xs text-slate-500 mb-6">
+            The user has been registered, auto-verified, and marked as <strong className="text-emerald-700">APPROVED</strong>.
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           </p>
 
           {/* Credentials Summary Box */}
           <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-5 text-left text-xs space-y-2.5 mb-8">
             <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
               <span className="text-slate-500">Full Name:</span>
+<<<<<<< HEAD
               <span className="font-bold text-slate-900">
                 {createdUser.fullName}
               </span>
@@ -129,18 +173,36 @@ export default function CreateUser() {
               </span>
             </div>
 
+=======
+              <span className="font-bold text-slate-900">{createdUser.fullName}</span>
+            </div>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+              <span className="text-slate-500">Username:</span>
+              <span className="font-mono font-semibold text-slate-800">@{createdUser.username}</span>
+            </div>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
+              <span className="text-slate-500">Email:</span>
+              <span className="font-mono text-slate-800">{createdUser.email}</span>
+            </div>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <div className="flex justify-between items-center py-1 border-b border-slate-200/60">
               <span className="text-slate-500">Temporary Password:</span>
               <span className="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
                 {createdUser.password}
               </span>
             </div>
+<<<<<<< HEAD
 
             <div className="flex justify-between items-center py-1">
               <span className="text-slate-500">Account Role:</span>
               <span className="uppercase font-bold text-slate-700">
                 {createdUser.role}
               </span>
+=======
+            <div className="flex justify-between items-center py-1">
+              <span className="text-slate-500">Account Role:</span>
+              <span className="uppercase font-bold text-slate-700">{createdUser.role}</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </div>
           </div>
 
@@ -153,6 +215,7 @@ export default function CreateUser() {
                 View User Profile →
               </Link>
             )}
+<<<<<<< HEAD
 
             <button
               onClick={() => {
@@ -165,12 +228,21 @@ export default function CreateUser() {
                   role: 'user',
                   autoApprove: true,
                 })
+=======
+            <button
+              onClick={() => {
+                setCreatedUser(null)
+                setForm({ fullName: '', username: '', email: '', password: '', role: 'user', autoApprove: true })
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               }}
               className="btn btn-secondary w-full sm:w-auto px-5 py-2.5"
             >
               + Create Another User
             </button>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <Link
               to="/admin/users"
               className="text-xs font-semibold text-slate-500 hover:text-slate-800 py-2 sm:py-0"
@@ -193,7 +265,10 @@ export default function CreateUser() {
           >
             ← Back
           </Link>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           <div>
             <h1 className="page-title">Manually Create User</h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -206,7 +281,11 @@ export default function CreateUser() {
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-luxury-card p-6 sm:p-8">
         {apiError && (
           <div className="alert-error mb-6">
+<<<<<<< HEAD
             <span> </span>
+=======
+            <span>⚠</span>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <span>{apiError}</span>
           </div>
         )}
@@ -214,9 +293,13 @@ export default function CreateUser() {
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
+<<<<<<< HEAD
               <label className="label label-required" htmlFor="cu-fullname">
                 Full Name
               </label>
+=======
+              <label className="label label-required" htmlFor="cu-fullname">Full Name</label>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               <input
                 id="cu-fullname"
                 type="text"
@@ -226,6 +309,7 @@ export default function CreateUser() {
                 className={`input ${errors.fullName ? 'input-error' : ''}`}
                 disabled={loading}
               />
+<<<<<<< HEAD
               {errors.fullName && (
                 <p className="error-msg">{errors.fullName}</p>
               )}
@@ -235,6 +319,13 @@ export default function CreateUser() {
               <label className="label label-required" htmlFor="cu-username">
                 Username
               </label>
+=======
+              {errors.fullName && <p className="error-msg">{errors.fullName}</p>}
+            </div>
+
+            <div>
+              <label className="label label-required" htmlFor="cu-username">Username</label>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               <input
                 id="cu-username"
                 type="text"
@@ -244,16 +335,24 @@ export default function CreateUser() {
                 className={`input ${errors.username ? 'input-error' : ''}`}
                 disabled={loading}
               />
+<<<<<<< HEAD
               {errors.username && (
                 <p className="error-msg">{errors.username}</p>
               )}
+=======
+              {errors.username && <p className="error-msg">{errors.username}</p>}
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </div>
           </div>
 
           <div>
+<<<<<<< HEAD
             <label className="label label-required" htmlFor="cu-email">
               Email Address
             </label>
+=======
+            <label className="label label-required" htmlFor="cu-email">Email Address</label>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <input
               id="cu-email"
               type="email"
@@ -268,9 +367,13 @@ export default function CreateUser() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
+<<<<<<< HEAD
               <label className="label label-required" htmlFor="cu-password">
                 Temporary Password
               </label>
+=======
+              <label className="label label-required" htmlFor="cu-password">Temporary Password</label>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               <input
                 id="cu-password"
                 type="text"
@@ -280,6 +383,7 @@ export default function CreateUser() {
                 className={`input ${errors.password ? 'input-error' : ''}`}
                 disabled={loading}
               />
+<<<<<<< HEAD
               {errors.password && (
                 <p className="error-msg">{errors.password}</p>
               )}
@@ -289,6 +393,13 @@ export default function CreateUser() {
               <label className="label" htmlFor="cu-role">
                 Role
               </label>
+=======
+              {errors.password && <p className="error-msg">{errors.password}</p>}
+            </div>
+
+            <div>
+              <label className="label" htmlFor="cu-role">Role</label>
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               <select
                 id="cu-role"
                 value={form.role}
@@ -303,6 +414,7 @@ export default function CreateUser() {
           </div>
 
           <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-start gap-3">
+<<<<<<< HEAD
             <span className="text-xl"> </span>
             <div>
               <p className="text-xs font-bold text-indigo-950">
@@ -312,6 +424,13 @@ export default function CreateUser() {
                 Users created manually by an administrator are auto-approved and
                 can log in immediately using these credentials without waiting
                 in the pending review queue.
+=======
+            <span className="text-xl">🛡️</span>
+            <div>
+              <p className="text-xs font-bold text-indigo-950">Immediate Approval &amp; Access</p>
+              <p className="text-[11px] text-indigo-700/90 mt-0.5 leading-relaxed">
+                Users created manually by an administrator are auto-approved and can log in immediately using these credentials without waiting in the pending review queue.
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </p>
             </div>
           </div>
@@ -320,7 +439,10 @@ export default function CreateUser() {
             <Link to="/admin/users" className="btn btn-secondary">
               Cancel
             </Link>
+<<<<<<< HEAD
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <button
               type="submit"
               disabled={loading}

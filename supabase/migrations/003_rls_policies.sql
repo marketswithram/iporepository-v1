@@ -112,5 +112,8 @@ $$;
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4

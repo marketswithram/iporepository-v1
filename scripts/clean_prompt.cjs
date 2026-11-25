@@ -6,7 +6,13 @@ fs.writeFileSync('CLEAN_MASTER_PROMPT.md', clean);
 const lines = clean.split('\n');
 console.log('Total lines:', lines.length);
 for (let i = 0; i < lines.length; i++) {
+<<<<<<< HEAD
     if (lines[i].startsWith('#')) {
         console.log(`Line ${i + 1}: ${lines[i]}`);
     }
+=======
+  if (lines[i].startsWith('#')) {
+    console.log(`Line ${i + 1}: ${lines[i]}`);
+  }
+>>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }
