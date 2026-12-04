@@ -1,7 +1,6 @@
 import { formatDate } from '../../utils/formatters'
 import { safeHref } from '../../utils/ipoDisplay'
 import { newsTagClass, trendTagClass, trendMark } from '../../utils/ipoNews'
-
 const CARD_TREND = {
   Bullish: {
     cls: 'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -13,7 +12,6 @@ const CARD_TREND = {
 const CARD_TAG = {
   'Market News': 'text-amber-700 bg-amber-50 border border-amber-100',
 }
-
 /** Tags of a Home-page news card (emerald theme). */
 function CardTags({ item }) {
   const trends = item.market_trend_tags ?? []
@@ -43,7 +41,6 @@ function CardTags({ item }) {
     </div>
   )
 }
-
 /** Market trend (Bullish / Neutral / Bearish) and news tags of one item. */
 export function NewsTags({ item }) {
   const trends = item.market_trend_tags ?? []
@@ -67,7 +64,6 @@ export function NewsTags({ item }) {
     </div>
   )
 }
-
 function Headline({
   item,
   className,
@@ -88,7 +84,6 @@ function Headline({
     </h3>
   )
 }
-
 /**
  * One news item.
  *  variant "card" - a boxed card (Home page grid)
@@ -112,7 +107,6 @@ export default function NewsItem({ item, variant = 'row' }) {
       </article>
     )
   }
-
   return (
     <article className="px-5 py-4 flex flex-col gap-2">
       <Headline

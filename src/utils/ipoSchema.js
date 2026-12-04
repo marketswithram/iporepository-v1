@@ -149,16 +149,13 @@ export const FIN_METRICS = [
 // ── table parsers ───────────────────────────────────────────────────────────
 
 const firstDefined = (obj, keys) => {
-  for (const k of keys) {
+  for (const k of keys)
     if (obj[k] !== undefined && obj[k] !== null) return obj[k]
-  }
-
   return null
 }
 
 export function parseLots(raw) {
   if (!Array.isArray(raw)) return []
-
   return (
     raw
       .filter((l) => l && typeof l === 'object')
@@ -203,18 +200,14 @@ export function parseLots(raw) {
 /** "crore" / "crores" / "Cr" -> "₹ in Crores" (the way the financial table header reads); other text is kept. */
 export function normalizeFinancialUnit(value) {
   const s = normalizeString(value)
-
   if (!s) return null
   if (/^(₹\s*in\s*)?(crores?|cr)\.?$/i.test(s)) return '₹ in Crores'
   if (/^(₹\s*in\s*)?(lakhs?|lacs?)\.?$/i.test(s)) return '₹ in Lakhs'
   if (/^(₹\s*in\s*)?(millions?|mn)\.?$/i.test(s)) return '₹ in Millions'
-
   return s
 }
-
 export function parseFaq(raw) {
   if (!Array.isArray(raw)) return []
-
   return raw
     .filter((f) => f && typeof f === 'object')
     .map((f) => ({
@@ -226,7 +219,6 @@ export function parseFaq(raw) {
 
 export function parseRegistrar(raw) {
   if (raw === null || raw === undefined) return null
-
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     const reg = {
       name: normalizeString(raw.name),
@@ -234,12 +226,9 @@ export function parseRegistrar(raw) {
       email: normalizeString(raw.email),
       website: normalizeString(raw.website),
     }
-
     return reg.name ? reg : null
   }
-
   const name = normalizeString(raw)
-
   return name ? { name } : null
 }
 
@@ -250,7 +239,6 @@ export function parseRegistrar(raw) {
  */
 export function parseFinancialPeriods(raw) {
   let entries = []
-
   if (Array.isArray(raw)) {
     entries = raw
       .filter((p) => p && typeof p === 'object')
@@ -263,44 +251,33 @@ export function parseFinancialPeriods(raw) {
   }
 
   const out = {}
-
   for (const [period, values] of entries) {
     if (!values || typeof values !== 'object' || Array.isArray(values)) continue
-
     const row = {}
     const used = new Set()
-
     for (const m of FIN_METRICS) {
       let found = null
-
       for (const alias of m.aliases) {
         used.add(alias)
-
         if (
           found === null &&
           values[alias] !== undefined &&
           values[alias] !== null
-        ) {
+        )
           found = normalizeNumber(values[alias])
-        }
       }
-
       row[m.key] = found
     }
-
     for (const [k, v] of Object.entries(values)) {
       if (used.has(k) || v === null || v === undefined || typeof v === 'object')
         continue
-
       const n = normalizeNumber(v)
       row[k] = n !== null ? n : normalizeString(v)
     }
-
     // a year with no number in it (an unfilled year of the prompt format) carries nothing
     if (Object.values(row).some((v) => v !== null && v !== undefined))
       out[period] = row
   }
-
   return out
 }
 
@@ -329,7 +306,6 @@ const COMPANY_KNOWN_KEYS = new Set([
 
 export function parseCompanyKeyFacts(rawCompany) {
   if (!rawCompany || typeof rawCompany !== 'object') return []
-
   const facts = []
 
   // already in the official shape
@@ -337,30 +313,23 @@ export function parseCompanyKeyFacts(rawCompany) {
     for (const f of rawCompany.key_facts) {
       const label = normalizeString(f?.label)
       const value = f?.value
-
-      if (label && !isBlank(value) && typeof value !== 'object') {
+      if (label && !isBlank(value) && typeof value !== 'object')
         facts.push({ label, value })
-      }
     }
   }
 
   for (const [k, v] of Object.entries(rawCompany)) {
     if (COMPANY_KNOWN_KEYS.has(k) || isBlank(v)) continue
-
     let value = null
-
     if (typeof v === 'number' || typeof v === 'boolean') value = v
     else if (typeof v === 'string') value = normalizeString(v)
     else if (Array.isArray(v)) value = normalizeList(v).join(', ') || null
-
     if (value === null || value === '') continue
-
     facts.push({
       label: humanizeKey(k),
       value: typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value,
     })
   }
-
   return facts
 }
 
@@ -455,6 +424,7 @@ export const IPO_FIELDS = [
     defaultValue: 'INR',
     to: ['details.currency'],
   }),
+
   F({
     id: 'face_value',
     group: 'price',
@@ -543,17 +513,15 @@ export const IPO_FIELDS = [
     src: [],
     derive: (v, raw) => {
       if (v.min_investment > 0) return v.min_investment
-
       if (v.cutoff_price > 0 && v.lot_size > 0)
         return round2(v.cutoff_price * v.lot_size)
-
       // no fallback to the per-share price: that would put a wrong application amount on every participant
       const legacy = Number(raw?.ipo_price)
-
       return legacy > 0 ? legacy : null
     },
     to: ['ipo_price'],
   }),
+
   F({
     id: 'issue_size',
     group: 'issue',
@@ -1526,7 +1494,6 @@ const EMPTY_BY_TYPE = {
   extras: () => [],
   periods: () => ({}),
 }
-
 /** The "nothing here" value of a field type: [] / {} for lists and tables, otherwise undefined. */
 export const emptyValueFor = (type) =>
   EMPTY_BY_TYPE[type] ? EMPTY_BY_TYPE[type]() : undefined
@@ -1544,14 +1511,12 @@ export const FILLABLE_TYPES = new Set([
   'metric',
   'registrar',
 ])
-
 export const isFillable = (field) => FILLABLE_TYPES.has(field.type)
 
 // ── reading one field from the pasted JSON ──────────────────────────────────
 
 export function parseFieldValue(field, rawValue) {
   if (field.parse) return field.parse(rawValue) // a field's own parser always wins over the type default
-
   switch (field.type) {
     case 'text':
     case 'longtext':
@@ -1578,7 +1543,6 @@ export function parseFieldValue(field, rawValue) {
 /** True when a parsed value must count as "not found" (0 and false are real values). */
 export function isMissingValue(field, value) {
   if (value === undefined || value === null) return true
-
   switch (field.type) {
     case 'bool':
       return typeof value !== 'boolean'
@@ -1600,12 +1564,10 @@ export function isMissingValue(field, value) {
     default:
       if (typeof value === 'string') return value.trim() === ''
       if (Array.isArray(value)) return value.length === 0
-      if (typeof value === 'number') {
+      if (typeof value === 'number')
         return (
           !Number.isFinite(value) || (field.positive === true && value <= 0)
         )
-      }
-
       return false
   }
 }
@@ -1614,17 +1576,12 @@ export function isMissingValue(field, value) {
 export function readField(field, raw) {
   if (field.type === 'extras') {
     const facts = parseCompanyKeyFacts(raw?.company_details)
-
     return { value: facts, path: facts.length ? 'company_details' : null }
   }
-
   for (const path of field.src) {
     const rawValue = getByPath(raw, path)
-
     if (isBlank(rawValue)) continue
-
     const parsed = parseFieldValue(field, rawValue)
-
     if (
       !isMissingValue(field, parsed) ||
       (field.required && field.type === 'date' && parsed)
@@ -1632,6 +1589,5 @@ export function readField(field, raw) {
       return { value: parsed, path }
     }
   }
-
   return { value: null, path: null }
 }

@@ -257,7 +257,7 @@ export default function IpoCalendar({ compact = false }) {
 
       {error && (
         <div className="alert-error">
-          <span> </span>
+          <span>⚠</span>
           <span>{error}</span>
         </div>
       )}

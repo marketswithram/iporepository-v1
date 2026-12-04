@@ -9,9 +9,7 @@ import {
   formatTimes,
   resolveListingGain,
 } from '../../utils/listingPerformance'
-
 const PAGE_STEP = 10
-
 /**
  * "IPO Listing Performance" block of the Home page.
  * List date and issue price come from the IPO record; list price, listing gain, subscription and day 3
@@ -20,7 +18,6 @@ const PAGE_STEP = 10
 export default function HomeListingPerformanceSection() {
   const [result, setResult] = useState({ done: false, rows: [], error: '' })
   const [visible, setVisible] = useState(PAGE_STEP)
-
   useEffect(() => {
     let isMounted = true
     getPublicListingPerformance({ limit: 50 })
@@ -40,10 +37,8 @@ export default function HomeListingPerformanceSection() {
       isMounted = false
     }
   }, [])
-
   const { done, rows, error } = result
   const shown = rows.slice(0, visible)
-
   return (
     <section
       id="listing-performance"
@@ -62,7 +57,6 @@ export default function HomeListingPerformanceSection() {
             trading.
           </p>
         </div>
-
         {!done ? (
           <div className="flex justify-center py-12">
             <span className="spinner w-8 h-8 text-emerald-600" />
@@ -154,7 +148,6 @@ export default function HomeListingPerformanceSection() {
                 </tbody>
               </table>
             </div>
-
             <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <p className="text-[11px] text-slate-400 leading-normal">
                 Issue and list prices are per share. Listing gain is the change

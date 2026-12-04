@@ -13,6 +13,7 @@ import {
  * Required fields (IPO name, price, dates) cannot be ignored. Creating the IPO stays disabled until every
  * missing field is filled in or ignored.
  */
+
 const TEXTAREA_TYPES = new Set(['longtext', 'list'])
 
 function FieldInput({ field, text, onChange, error, disabled }) {
@@ -121,6 +122,7 @@ export default function MissingFieldsPanel({
 
   const handleChange = (row, text) => {
     const { item, field } = row
+
     setDrafts((d) => ({ ...d, [item.id]: text }))
 
     const res = parseFieldInput(field, text)
@@ -160,9 +162,7 @@ export default function MissingFieldsPanel({
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
         <div>
           <h3
-            className={`text-base font-bold ${
-              open.length > 0 ? 'text-amber-900' : 'text-emerald-900'
-            }`}
+            className={`text-base font-bold ${open.length > 0 ? 'text-amber-900' : 'text-emerald-900'}`}
           >
             {allClear
               ? '✓ Every field of the IPO page was found in your JSON'
@@ -192,7 +192,6 @@ export default function MissingFieldsPanel({
             >
               ← Paste JSON again
             </button>
-
             <button
               type="button"
               onClick={onIgnoreAllOptional}
@@ -268,7 +267,6 @@ export default function MissingFieldsPanel({
                         error={errors[item.id]}
                         disabled={disabled}
                       />
-
                       {errors[item.id] && (
                         <p className="error-msg">{errors[item.id]}</p>
                       )}

@@ -1,18 +1,15 @@
-const fs = require('fs');
-const content = fs.readFileSync('MASTER_PROMPT.md', 'utf8');
+const fs = require('fs')
+const content = fs.readFileSync('MASTER_PROMPT.md', 'utf8')
 // Let's write out a clean version with actual line breaks
-const clean = content.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\"/g, '"');
-fs.writeFileSync('CLEAN_MASTER_PROMPT.md', clean);
-const lines = clean.split('\n');
-console.log('Total lines:', lines.length);
+const clean = content
+  .replace(/\\r\\n/g, '\n')
+  .replace(/\\n/g, '\n')
+  .replace(/\\"/g, '"')
+fs.writeFileSync('CLEAN_MASTER_PROMPT.md', clean)
+const lines = clean.split('\n')
+console.log('Total lines:', lines.length)
 for (let i = 0; i < lines.length; i++) {
-<<<<<<< HEAD
-    if (lines[i].startsWith('#')) {
-        console.log(`Line ${i + 1}: ${lines[i]}`);
-    }
-=======
   if (lines[i].startsWith('#')) {
-    console.log(`Line ${i + 1}: ${lines[i]}`);
+    console.log(`Line ${i + 1}: ${lines[i]}`)
   }
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }

@@ -30,7 +30,6 @@ export default function IpoNews() {
   const [tag, setTag] = useState(null)
   const [trend, setTrend] = useState(null)
   const [page, setPage] = useState(1)
-
   // The last answer, tagged with the filters it belongs to. While the filters point to something else, we are loading.
   const [result, setResult] = useState({
     key: null,
@@ -44,7 +43,6 @@ export default function IpoNews() {
       setQuery(search)
       setPage(1)
     }, 300)
-
     return () => clearTimeout(timer)
   }, [search])
 
@@ -52,21 +50,14 @@ export default function IpoNews() {
 
   useEffect(() => {
     let isMounted = true
-
     getNews({ page, pageSize: PAGE_SIZE, tag, trend, search: query })
       .then(({ data, count }) => {
-        if (isMounted) {
-          setResult({
-            key: requestKey,
-            items: data,
-            total: count,
-            error: '',
-          })
-        }
+        if (isMounted)
+          setResult({ key: requestKey, items: data, total: count, error: '' })
       })
       .catch((err) => {
-        if (!isMounted) return console.error('Failed to load IPO news:', err)
-
+        if (!isMounted) return
+        console.error('Failed to load IPO news:', err)
         setResult({
           key: requestKey,
           items: [],
@@ -74,7 +65,6 @@ export default function IpoNews() {
           error: err?.message || 'Failed to load IPO news.',
         })
       })
-
     return () => {
       isMounted = false
     }
@@ -87,12 +77,10 @@ export default function IpoNews() {
     setTag(value)
     setPage(1)
   }
-
   const pickTrend = (value) => {
     setTrend(value)
     setPage(1)
   }
-
   const clearFilters = () => {
     setSearch('')
     setQuery('')
@@ -110,11 +98,9 @@ export default function IpoNews() {
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full mb-2 uppercase tracking-wider">
           <span>●</span> Market Updates
         </div>
-
         <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
           IPO News
         </h1>
-
         <p className="text-gray-500 text-sm mt-1">
           IPO and market headlines, each tagged with the market trend.
         </p>
@@ -130,17 +116,14 @@ export default function IpoNews() {
           aria-label="Search news"
           className="input"
         />
-
         <div className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
             Topic
           </p>
-
           <div className="flex flex-wrap gap-2">
             <Chip active={tag === null} onClick={() => pickTag(null)}>
               All
             </Chip>
-
             {NEWS_TAGS.map((t) => (
               <Chip
                 key={t}
@@ -152,17 +135,14 @@ export default function IpoNews() {
             ))}
           </div>
         </div>
-
         <div className="space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
             Market trend
           </p>
-
           <div className="flex flex-wrap gap-2">
             <Chip active={trend === null} onClick={() => pickTrend(null)}>
               Any
             </Chip>
-
             {MARKET_TREND_TAGS.map((t) => (
               <Chip
                 key={t}
@@ -193,11 +173,9 @@ export default function IpoNews() {
       ) : !error && items.length === 0 ? (
         <div className="card p-10 text-center text-gray-500 text-sm">
           <p className="text-3xl mb-2"> </p>
-
           {filtered
             ? 'No news matches these filters.'
             : 'No news has been published yet. Please check back soon.'}
-
           {filtered && (
             <div className="mt-4">
               <button
@@ -212,9 +190,7 @@ export default function IpoNews() {
         </div>
       ) : (
         <div
-          className={`card divide-y divide-gray-100 overflow-hidden transition-opacity ${
-            loading ? 'opacity-60' : ''
-          }`}
+          className={`card divide-y divide-gray-100 overflow-hidden transition-opacity ${loading ? 'opacity-60' : ''}`}
         >
           {items.map((item) => (
             <NewsItem key={item.id} item={item} variant="row" />
@@ -228,7 +204,6 @@ export default function IpoNews() {
             Showing {(page - 1) * PAGE_SIZE + 1}–
             {Math.min(page * PAGE_SIZE, total)} of {total}
           </p>
-
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -238,11 +213,9 @@ export default function IpoNews() {
             >
               ← Previous
             </button>
-
             <span className="text-xs text-gray-600">
               Page {page} of {totalPages}
             </span>
-
             <button
               type="button"
               className="btn btn-secondary btn-sm"

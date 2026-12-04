@@ -30,7 +30,9 @@ __PROMPT__
 `
 
 const target = new URL('../IPO_JSON_PROMPT.md', import.meta.url)
-fs.writeFileSync(target, doc.replace('__PROMPT__', () => prompt), 'utf8')
+fs.writeFileSync(
+  target,
+  doc.replace('__PROMPT__', () => prompt),
+  'utf8',
+)
 console.log(`Wrote IPO_JSON_PROMPT.md (${prompt.length} characters of prompt)`)
-
-

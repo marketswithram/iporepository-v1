@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-<<<<<<< HEAD
 import {
   getAdminDashboardStats,
   getRecentIpos,
@@ -8,268 +7,241 @@ import {
 import {
   formatCurrency,
   formatDate,
-  getIpoStatusBadgeClass,
   getIpoStatusLabel,
 } from '../../utils/formatters'
-=======
-import { getAdminDashboardStats, getRecentIpos } from '../../services/ipoService'
-import { formatCurrency, formatDate, getIpoStatusBadgeClass, getIpoStatusLabel } from '../../utils/formatters'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-
-function StatCard({ label, value, icon, color = 'text-gray-900', sub }) {
+import {
+  ipoStatusPill,
+  ADMIN_CARD,
+  ADMIN_TH,
+  ADMIN_BTN_PRIMARY,
+} from '../../utils/adminUi'
+function StatCard({ label, value, color = 'text-slate-900', sub }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-gray-500">{label}</span>
-        <span className="text-2xl">{icon}</span>
-      </div>
-      <p className={`text-3xl font-bold ${color}`}>{value}</p>
-      {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+    <div className={`${ADMIN_CARD} p-5 hover:shadow transition-shadow`}>
+      <p className="text-xs font-semibold text-slate-500 tracking-wide uppercase">
+        {label}
+      </p>
+      <p
+        className={`text-3xl md:text-4xl font-extrabold mt-3 tracking-tight ${color}`}
+      >
+        {value}
+      </p>
+      {sub && <p className="text-xs text-slate-400 mt-2 font-medium">{sub}</p>}
     </div>
   )
 }
-
 export default function AdminDashboard() {
-<<<<<<< HEAD
   const [stats, setStats] = useState(null)
   const [recent, setRecent] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
   useEffect(() => {
     Promise.all([getAdminDashboardStats(), getRecentIpos(8)])
       .then(([s, r]) => {
         setStats(s)
         setRecent(r)
       })
-=======
-  const [stats,   setStats]   = useState(null)
-  const [recent,  setRecent]  = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState('')
-
-  useEffect(() => {
-    Promise.all([getAdminDashboardStats(), getRecentIpos(8)])
-      .then(([s, r]) => { setStats(s); setRecent(r) })
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       .catch(() => setError('Failed to load dashboard stats.'))
       .finally(() => setLoading(false))
   }, [])
-
-<<<<<<< HEAD
   if (loading) {
     return (
       <div className="flex justify-center py-20">
-        <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
-=======
-  if (loading) return <div className="flex justify-center py-20"><div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" /></div>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-
   return (
-    <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-6 animate-fade-in">
+      <section
+        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        data-purpose="page-header"
+      >
         <div>
-          <h1 className="page-title">Admin Dashboard</h1>
-<<<<<<< HEAD
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Admin Dashboard
+          </h1>
+          <p className="text-sm font-medium text-slate-500 mt-1">
             Group IPO performance overview
           </p>
         </div>
-        <Link
-          to="/admin/ipos/create"
-          className="btn bg-indigo-600 text-white hover:bg-indigo-700"
-        >
-          + Create IPO
+        <Link to="/admin/ipos/create" className={ADMIN_BTN_PRIMARY}>
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 4v16m8-8H4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.5"
+            />
+          </svg>
+          Create IPO
         </Link>
-=======
-          <p className="text-gray-500 text-sm mt-1">Group IPO performance overview</p>
+      </section>
+      {error && (
+        <div className="flex items-start gap-3 p-4 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
+          <span> </span>
+          <span>{error}</span>
         </div>
-        <Link to="/admin/ipos/create" className="btn bg-indigo-600 text-white hover:bg-indigo-700">+ Create IPO</Link>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-      </div>
-
-      {error && <div className="alert-error">{error}</div>}
-
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
-<<<<<<< HEAD
-        <StatCard
-          label="Total Users"
-          value={stats?.total_users ?? 0}
-          icon=" "
-        />
+      )}
+      <section
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        data-purpose="kpi-metrics-grid"
+      >
+        <StatCard label="Total Users" value={stats?.total_users ?? 0} />
         <StatCard
           label="Active IPOs"
           value={stats?.active_ipos ?? 0}
-          icon=" "
-          color="text-green-700"
+          color="text-emerald-600"
         />
         <StatCard
           label="Completed IPOs"
           value={stats?.completed_ipos ?? 0}
-          icon=" "
           color="text-purple-700"
         />
         <StatCard
           label="Total Group Profit"
           value={formatCurrency(stats?.total_group_profit ?? 0)}
-          icon=" "
-          color="text-green-700"
+          color="text-emerald-600"
           sub="From all completed IPOs"
         />
-=======
-        <StatCard label="Total Users"        value={stats?.total_users ?? 0}                       icon="👥" />
-        <StatCard label="Active IPOs"        value={stats?.active_ipos ?? 0}                       icon="📋" color="text-green-700" />
-        <StatCard label="Completed IPOs"     value={stats?.completed_ipos ?? 0}                    icon="✅" color="text-purple-700" />
-        <StatCard label="Total Group Profit" value={formatCurrency(stats?.total_group_profit ?? 0)} icon="💰" color="text-green-700" sub="From all completed IPOs" />
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      </section>
+      <section
+        className="grid grid-cols-1 md:grid-cols-3 gap-5"
+        data-purpose="quick-action-shortcuts"
+      >
         {[
-<<<<<<< HEAD
           {
             to: '/admin/ipos/create',
             label: 'Create IPO',
-            icon: ' ',
             desc: 'Open a new IPO for participation',
           },
           {
             to: '/admin/ipos',
             label: 'Manage IPOs',
-            icon: ' ',
             desc: 'View and manage all IPOs',
           },
           {
             to: '/admin/reports',
             label: 'Reports',
-            icon: ' ',
             desc: 'View group analytics',
           },
         ].map((item) => (
           <Link
             key={item.to}
             to={item.to}
-            className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4 hover:shadow-md hover:border-indigo-200 transition-all duration-200 group"
+            className={`group ${ADMIN_CARD} p-6 hover:border-emerald-500/40 hover:shadow-md transition-all`}
           >
-            <span className="text-2xl">{item.icon}</span>
-            <div>
-              <p className="font-semibold text-gray-900 group-hover:text-indigo-700 transition-colors">
-                {item.label}
-              </p>
-=======
-          { to: '/admin/ipos/create', label: 'Create IPO',   icon: '➕', desc: 'Open a new IPO for participation' },
-          { to: '/admin/ipos',        label: 'Manage IPOs',  icon: '📋', desc: 'View and manage all IPOs' },
-          { to: '/admin/reports',     label: 'Reports',      icon: '📈', desc: 'View group analytics' },
-        ].map(item => (
-          <Link key={item.to} to={item.to}
-            className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex items-start gap-4 hover:shadow-md hover:border-indigo-200 transition-all duration-200 group">
-            <span className="text-2xl">{item.icon}</span>
-            <div>
-              <p className="font-semibold text-gray-900 group-hover:text-indigo-700 transition-colors">{item.label}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-              <p className="text-xs text-gray-500 mt-0.5">{item.desc}</p>
-            </div>
+            <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
+              {item.label}
+            </h3>
+            <p className="text-xs text-slate-500 mt-1.5 font-medium">
+              {item.desc}
+            </p>
           </Link>
         ))}
-      </div>
-
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="section-title">Recent IPOs</h2>
-<<<<<<< HEAD
+      </section>
+      <section
+        className={`${ADMIN_CARD} overflow-hidden`}
+        data-purpose="recent-ipos-container"
+      >
+        <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
+          <h2 className="text-base font-bold text-slate-900">Recent IPOs</h2>
           <Link
             to="/admin/ipos"
-            className="text-indigo-600 text-sm font-medium hover:underline"
+            className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 transition-colors"
           >
-            View all →
+            View all <span aria-hidden="true">→</span>
           </Link>
-=======
-          <Link to="/admin/ipos" className="text-indigo-600 text-sm font-medium hover:underline">View all →</Link>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         </div>
-        <div className="overflow-x-auto">
-          {recent.length === 0 ? (
-            <div className="py-12 text-center text-gray-400">
-<<<<<<< HEAD
-              <p className="text-3xl mb-3"> </p>
-              <p>No IPOs created yet</p>
-              <Link
-                to="/admin/ipos/create"
-                className="text-indigo-600 text-sm hover:underline mt-1 inline-block"
-              >
-                Create your first IPO →
-              </Link>
+        {recent.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-xl">
+              {' '}
             </div>
-          ) : (
-            <table className="table">
+            <p className="text-sm font-semibold text-slate-600">
+              No IPOs created yet
+            </p>
+            <Link
+              to="/admin/ipos/create"
+              className="text-emerald-600 text-sm font-semibold hover:underline mt-1 inline-block"
+            >
+              Create your first IPO →
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
               <thead>
-                <tr>
-                  <th>IPO</th>
-                  <th>Status</th>
-                  <th>Overall Profit</th>
-                  <th>Created</th>
-                  <th></th>
+                <tr className="border-b border-slate-100 bg-slate-50/50">
+                  <th className={ADMIN_TH} scope="col">
+                    IPO
+                  </th>
+                  <th className={ADMIN_TH} scope="col">
+                    Status
+                  </th>
+                  <th className={ADMIN_TH} scope="col">
+                    Overall Profit
+                  </th>
+                  <th className={ADMIN_TH} scope="col">
+                    Created
+                  </th>
+                  <th className={`${ADMIN_TH} text-right`} scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-100 text-sm">
                 {recent.map((ipo) => (
-                  <tr key={ipo.id}>
-                    <td>
-                      <p className="font-medium">{ipo.ipo_name}</p>
-                      <p className="text-xs text-gray-400">{ipo.ipo_code}</p>
+                  <tr
+                    key={ipo.id}
+                    className="hover:bg-slate-50/70 transition-colors"
+                  >
+                    <td className="py-4 px-6">
+                      <div className="font-semibold text-slate-900">
+                        {ipo.ipo_name}
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5">
+                        {ipo.ipo_code}
+                      </div>
                     </td>
-                    <td>
-                      <span className={getIpoStatusBadgeClass(ipo.status)}>
+                    <td className="py-4 px-6 whitespace-nowrap">
+                      <span className={ipoStatusPill(ipo.status)}>
                         {getIpoStatusLabel(ipo.status)}
                       </span>
                     </td>
-                    <td>
+                    <td className="py-4 px-6">
                       {ipo.overall_profit != null ? (
-                        <span className="text-green-700 font-semibold">
+                        <span className="font-bold text-emerald-600">
                           {formatCurrency(ipo.overall_profit)}
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-xs">—</span>
+                        <span className="text-slate-400 font-medium">—</span>
                       )}
                     </td>
-                    <td className="text-xs text-gray-400">
+                    <td className="py-4 px-6 text-slate-600 font-medium whitespace-nowrap">
                       {formatDate(ipo.created_at)}
                     </td>
-                    <td>
+                    <td className="py-4 px-6 text-right whitespace-nowrap">
                       <Link
                         to={`/admin/ipos/${ipo.id}`}
-                        className="text-indigo-600 text-xs font-medium hover:underline"
+                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1 transition-colors"
                       >
-                        Manage →
+                        Manage <span aria-hidden="true">→</span>
                       </Link>
                     </td>
-=======
-              <p className="text-3xl mb-3">📋</p>
-              <p>No IPOs created yet</p>
-              <Link to="/admin/ipos/create" className="text-indigo-600 text-sm hover:underline mt-1 inline-block">Create your first IPO →</Link>
-            </div>
-          ) : (
-            <table className="table">
-              <thead><tr><th>IPO</th><th>Status</th><th>Overall Profit</th><th>Created</th><th></th></tr></thead>
-              <tbody>
-                {recent.map(ipo => (
-                  <tr key={ipo.id}>
-                    <td><p className="font-medium">{ipo.ipo_name}</p><p className="text-xs text-gray-400">{ipo.ipo_code}</p></td>
-                    <td><span className={getIpoStatusBadgeClass(ipo.status)}>{getIpoStatusLabel(ipo.status)}</span></td>
-                    <td>{ipo.overall_profit != null ? <span className="text-green-700 font-semibold">{formatCurrency(ipo.overall_profit)}</span> : <span className="text-gray-400 text-xs">—</span>}</td>
-                    <td className="text-xs text-gray-400">{formatDate(ipo.created_at)}</td>
-                    <td><Link to={`/admin/ipos/${ipo.id}`} className="text-indigo-600 text-xs font-medium hover:underline">Manage →</Link></td>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

@@ -13,73 +13,103 @@ const FINANCIAL_YEARS = ['FY24', 'FY25', 'FY26']
 
 /** The empty value shown in the JSON format for one field. */
 function placeholderFor(field) {
-    if (field.templateValue !== undefined) return field.templateValue
-    switch (field.type) {
-        case 'list': return []
-        case 'metric':
-            return field.periodBased ? Object.fromEntries(PERIODS.map(p => [p, null])) : null
-        case 'lots':
-            return ['Retail', 'S-HNI', 'B-HNI'].map(category => ({ category, minimum_lots: null, shares: null, amount: null }))
-        case 'periods':
-            return Object.fromEntries(FINANCIAL_YEARS.map(fy => [fy, Object.fromEntries(FIN_METRICS.map(m => [m.promptKey, null]))]))
-        case 'faq': return [{ question: null, answer: null }]
-        case 'extras': return [{ label: null, value: null }]
-        default: return null
-    }
+  if (field.templateValue !== undefined) return field.templateValue
+  switch (field.type) {
+    case 'list':
+      return []
+    case 'metric':
+      return field.periodBased
+        ? Object.fromEntries(PERIODS.map((p) => [p, null]))
+        : null
+    case 'lots':
+      return ['Retail', 'S-HNI', 'B-HNI'].map((category) => ({
+        category,
+        minimum_lots: null,
+        shares: null,
+        amount: null,
+      }))
+    case 'periods':
+      return Object.fromEntries(
+        FINANCIAL_YEARS.map((fy) => [
+          fy,
+          Object.fromEntries(FIN_METRICS.map((m) => [m.promptKey, null])),
+        ]),
+      )
+    case 'faq':
+      return [{ question: null, answer: null }]
+    case 'extras':
+      return [{ label: null, value: null }]
+    default:
+      return null
+  }
 }
 
 /** The exact JSON object ChatGPT must fill in. */
 export function buildIpoJsonTemplate() {
-    const template = {}
-    for (const f of IPO_FIELDS) {
-        if (f.prompt === false) continue
-        setByPath(template, f.promptSrc ?? f.src[0], placeholderFor(f))
-    }
-    return template
+  const template = {}
+  for (const f of IPO_FIELDS) {
+    if (f.prompt === false) continue
+    setByPath(template, f.promptSrc ?? f.src[0], placeholderFor(f))
+  }
+  return template
 }
 
 function typeLabel(f) {
-    const unit = f.unit === 'x' ? 'times' : f.unit
-    switch (f.type) {
-        case 'text':
-        case 'longtext':
-        case 'registrar': return 'string'
-        case 'number': return unit ? `number (${unit})` : 'number'
-        case 'int': return unit ? `whole number (${unit})` : 'whole number'
-        case 'croreText': return 'number (₹ crore)'
-        case 'metric': return f.periodBased ? 'object { "<period end date>": number }' : (unit ? `number (${unit})` : 'number')
-        case 'bool': return 'true or false'
-        case 'date': return 'date as "YYYY-MM-DD"'
-        case 'list': return 'array of strings'
-        default: return 'see below'
-    }
+  const unit = f.unit === 'x' ? 'times' : f.unit
+  switch (f.type) {
+    case 'text':
+    case 'longtext':
+    case 'registrar':
+      return 'string'
+    case 'number':
+      return unit ? `number (${unit})` : 'number'
+    case 'int':
+      return unit ? `whole number (${unit})` : 'whole number'
+    case 'croreText':
+      return 'number (₹ crore)'
+    case 'metric':
+      return f.periodBased
+        ? 'object { "<period end date>": number }'
+        : unit
+          ? `number (${unit})`
+          : 'number'
+    case 'bool':
+      return 'true or false'
+    case 'date':
+      return 'date as "YYYY-MM-DD"'
+    case 'list':
+      return 'array of strings'
+    default:
+      return 'see below'
+  }
 }
 
 /** One line per key: path | type | meaning. */
 export function buildFieldGuideLines() {
-    const lines = []
-    for (const f of IPO_FIELDS) {
-        if (f.prompt === false) continue
-        if (f.guide) {
-            lines.push(`- ${f.promptSrc ?? f.src[0]}: ${f.hint}.`)
-            for (const [path, type, text] of f.guide) lines.push(`    - ${path} | ${type} | ${text}`)
-            continue
-        }
-        lines.push(`- ${f.src[0]} | ${typeLabel(f)} | ${f.hint}`)
+  const lines = []
+  for (const f of IPO_FIELDS) {
+    if (f.prompt === false) continue
+    if (f.guide) {
+      lines.push(`- ${f.promptSrc ?? f.src[0]}: ${f.hint}.`)
+      for (const [path, type, text] of f.guide)
+        lines.push(`    - ${path} | ${type} | ${text}`)
+      continue
     }
-    return lines
+    lines.push(`- ${f.src[0]} | ${typeLabel(f)} | ${f.hint}`)
+  }
+  return lines
 }
 
 export const PROMPT_MARKER_START = '<<<PROMPT START>>>'
 export const PROMPT_MARKER_END = '<<<PROMPT END>>>'
 
 export function buildIpoJsonPrompt() {
-    const template = JSON.stringify(buildIpoJsonTemplate(), null, 2)
-    const guide = buildFieldGuideLines().join('\n')
-    const p1 = PERIODS[0]
-    const p2 = PERIODS[1]
+  const template = JSON.stringify(buildIpoJsonTemplate(), null, 2)
+  const guide = buildFieldGuideLines().join('\n')
+  const p1 = PERIODS[0]
+  const p2 = PERIODS[1]
 
-    return `You are a careful IPO data researcher for an Indian IPO tracking app.
+  return `You are a careful IPO data researcher for an Indian IPO tracking app.
 
 TASK
 Research the IPO named below on the live internet and answer with ONE JSON object in exactly the format shown under "JSON FORMAT". My app reads your answer automatically, so every key name, type and unit must match exactly.
@@ -124,5 +154,3 @@ BEFORE YOU ANSWER, CHECK
 - No number is inside quotes, and nothing was guessed (not found = null).
 - ${p1} and ${p2} no longer appear anywhere.`
 }
-
-

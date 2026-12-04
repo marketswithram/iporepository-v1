@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-<<<<<<< HEAD
 import {
   getUserParticipatedIpos,
   getOpenIpos,
@@ -10,14 +9,6 @@ import {
 
 const SCRIP_BADGE_STYLES = [
   'bg-emerald-50 border-emerald-100 text-emerald-700',
-=======
-import { getUserParticipatedIpos, getOpenIpos, getUserProfitLossSummary } from '../../services/ipoService'
-
-
-
-const SCRIP_BADGE_STYLES = [
-  'bg-indigo-50 border-indigo-100 text-indigo-700',
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   'bg-amber-50 border-amber-200 text-amber-700',
   'bg-slate-100 border-slate-200 text-slate-700',
   'bg-teal-50 border-teal-200 text-teal-700',
@@ -33,15 +24,11 @@ function formatDisplayDate(dateStr) {
   if (!dateStr) return '—'
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return dateStr
-<<<<<<< HEAD
   return d.toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   })
-=======
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }
 
 export default function UserDashboard() {
@@ -64,15 +51,11 @@ export default function UserDashboard() {
         setLoading(true)
         const [partRes, openRes, sumRes] = await Promise.allSettled([
           profile?.id
-<<<<<<< HEAD
             ? getUserParticipatedIpos({
                 page: 1,
                 pageSize: 100,
                 userId: profile.id,
               })
-=======
-            ? getUserParticipatedIpos({ page: 1, pageSize: 100, userId: profile.id })
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             : Promise.resolve({ data: [] }),
           getOpenIpos(),
           profile?.id
@@ -99,13 +82,9 @@ export default function UserDashboard() {
     }
 
     fetchData()
-<<<<<<< HEAD
     return () => {
       isMounted = false
     }
-=======
-    return () => { isMounted = false }
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   }, [profile?.id])
 
   const hasRealData = participations.length > 0
@@ -135,11 +114,7 @@ export default function UserDashboard() {
     const companySet = new Set()
 
     for (const p of participations) {
-<<<<<<< HEAD
       const ipo = Array.isArray(p.ipos) ? p.ipos[0] : p.ipos || {}
-=======
-      const ipo = Array.isArray(p.ipos) ? p.ipos[0] : (p.ipos || {})
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       if (ipo?.ipo_name) companySet.add(ipo.ipo_name)
       const r = Array.isArray(p.ipo_results) ? p.ipo_results[0] : p.ipo_results
       const price = Number(ipo?.ipo_price || 14880)
@@ -154,16 +129,10 @@ export default function UserDashboard() {
           missed++
         }
         // Use user's actual profit share (80% / 20% / 100%)
-<<<<<<< HEAD
         const uProfit =
           p.user_profit !== undefined
             ? Number(p.user_profit)
             : Number(r.profit_amount ?? 0)
-=======
-        const uProfit = p.user_profit !== undefined
-          ? Number(p.user_profit)
-          : Number(r.profit_amount ?? 0)
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         totalProfit += uProfit
       } else {
         blockedCap += bidAmt
@@ -172,7 +141,6 @@ export default function UserDashboard() {
     }
 
     // Prefer the database table net_profit if available from user_ipo_profits
-<<<<<<< HEAD
     const finalRealizedProfit =
       dbSummary?.net_profit !== undefined
         ? Number(dbSummary.net_profit)
@@ -181,14 +149,6 @@ export default function UserDashboard() {
     const totalApps = participations.length
     const winRate =
       totalApps > 0 ? ((allotted / totalApps) * 100).toFixed(1) : '0.0'
-=======
-    const finalRealizedProfit = dbSummary?.net_profit !== undefined
-      ? Number(dbSummary.net_profit)
-      : totalProfit
-
-    const totalApps = participations.length
-    const winRate = totalApps > 0 ? ((allotted / totalApps) * 100).toFixed(1) : '0.0'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
     return {
       totalApplications: totalApps,
@@ -197,12 +157,8 @@ export default function UserDashboard() {
       missed,
       winRate,
       realizedProfit: finalRealizedProfit,
-<<<<<<< HEAD
       blockedCapital:
         blockedCap > 0 ? blockedCap : activeBids > 0 ? activeBids * 14880 : 0,
-=======
-      blockedCapital: blockedCap > 0 ? blockedCap : (activeBids > 0 ? activeBids * 14880 : 0),
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       activeBidsCount: activeBids,
       totalCapital: totalCap,
     }
@@ -215,7 +171,6 @@ export default function UserDashboard() {
     }
 
     return participations.map((p, idx) => {
-<<<<<<< HEAD
       const ipo = Array.isArray(p.ipos) ? p.ipos[0] : p.ipos || {}
       const r = Array.isArray(p.ipo_results) ? p.ipo_results[0] : p.ipo_results
       const ipoName = ipo.ipo_name || p.ipo_name || ipo.ipo_code || 'IPO'
@@ -224,12 +179,6 @@ export default function UserDashboard() {
           .replace(/[^A-Za-z0-9]/g, '')
           .slice(0, 3)
           .toUpperCase() || 'IPO'
-=======
-      const ipo = Array.isArray(p.ipos) ? p.ipos[0] : (p.ipos || {})
-      const r = Array.isArray(p.ipo_results) ? p.ipo_results[0] : p.ipo_results
-      const ipoName = ipo.ipo_name || p.ipo_name || ipo.ipo_code || 'IPO'
-      const initials = (ipo.ipo_code || ipoName).replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'IPO'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       const lots = Number(r?.lots || 1)
       const price = Number(ipo.ipo_price || 14880)
       const lotAmount = price * lots
@@ -247,7 +196,6 @@ export default function UserDashboard() {
           status = 'PENDING'
         }
 
-<<<<<<< HEAD
         const pAmount =
           p.user_profit !== undefined
             ? Number(p.user_profit)
@@ -275,20 +223,6 @@ export default function UserDashboard() {
           profitSub = r.refund_amount
             ? `₹${formatINR(r.refund_amount)} unblocked`
             : 'Mandate revoked'
-=======
-        const pAmount = p.user_profit !== undefined ? Number(p.user_profit) : Number(r.profit_amount ?? 0)
-        if (pAmount > 0) {
-          profitText = `+₹${formatINR(pAmount)}`
-          profitSub = p.user_role === 'INVESTOR' ? '80% Investor Share'
-                    : p.user_role === 'ACCOUNT_HOLDER' ? '20% Acct. Holder Share'
-                    : '+ Listing Gain'
-        } else if (pAmount < 0) {
-          profitText = `-₹${formatINR(Math.abs(pAmount))}`
-          profitSub = 'Loss Share'
-        } else {
-          profitText = r.refund_amount ? 'Refunded' : '₹0'
-          profitSub = r.refund_amount ? `₹${formatINR(r.refund_amount)} unblocked` : 'Mandate revoked'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         }
       } else if (ipo.status === 'OPEN') {
         status = 'APPLIED'
@@ -296,20 +230,12 @@ export default function UserDashboard() {
         profitSub = 'ASBA Verified'
       }
 
-<<<<<<< HEAD
       const holderDisplay =
         p.user_role === 'INVESTOR' && p.profiles?.full_name
           ? `Via ${p.profiles.full_name}`
           : p.user_role === 'ACCOUNT_HOLDER' && p.investor?.full_name
             ? `For ${p.investor.full_name}`
             : userName
-=======
-      const holderDisplay = p.user_role === 'INVESTOR' && p.profiles?.full_name
-        ? `Via ${p.profiles.full_name}`
-        : p.user_role === 'ACCOUNT_HOLDER' && p.investor?.full_name
-        ? `For ${p.investor.full_name}`
-        : userName
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 
       return {
         id: p.id,
@@ -343,17 +269,12 @@ export default function UserDashboard() {
     for (const item of items) {
       const dateVal =
         item.created_at ||
-<<<<<<< HEAD
         (Array.isArray(item.ipos)
           ? item.ipos[0]?.start_date
           : item.ipos?.start_date) ||
         (Array.isArray(item.ipos)
           ? item.ipos[0]?.created_at
           : item.ipos?.created_at) ||
-=======
-        (Array.isArray(item.ipos) ? item.ipos[0]?.start_date : item.ipos?.start_date) ||
-        (Array.isArray(item.ipos) ? item.ipos[0]?.created_at : item.ipos?.created_at) ||
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         item.date
       if (dateVal) {
         const yr = new Date(dateVal).getFullYear()
@@ -381,15 +302,10 @@ export default function UserDashboard() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">
-<<<<<<< HEAD
         <div className="w-12 h-12 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin mb-4"></div>
         <p className="text-sm font-semibold text-slate-600">
           Loading your portfolio analytics…
         </p>
-=======
-        <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin mb-4"></div>
-        <p className="text-sm font-semibold text-slate-600">Loading your portfolio analytics…</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       </div>
     )
   }
@@ -397,7 +313,6 @@ export default function UserDashboard() {
   return (
     <div className="p-6 lg:p-10 space-y-7 max-w-7xl mx-auto w-full animate-fade-in">
       {/* BEGIN: Hero Welcome & Quick Action */}
-<<<<<<< HEAD
       <section
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1"
         data-purpose="dashboard-header"
@@ -408,13 +323,6 @@ export default function UserDashboard() {
             <span className="inline-block hover:rotate-12 transition-transform duration-200 cursor-default">
               👋
             </span>
-=======
-      <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-1" data-purpose="dashboard-header">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-midnight-950 tracking-tight flex items-center gap-2">
-            Welcome, {firstName}
-            <span className="inline-block hover:rotate-12 transition-transform duration-200 cursor-default">👋</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
             Portfolio &amp; IPO Participation Summary
@@ -422,7 +330,6 @@ export default function UserDashboard() {
         </div>
         <Link
           to="/user/ipos"
-<<<<<<< HEAD
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition active:scale-95 shrink-0"
           data-purpose="apply-ipo-action"
         >
@@ -433,12 +340,6 @@ export default function UserDashboard() {
             strokeWidth="2.5"
             viewBox="0 0 24 24"
           >
-=======
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 active:from-indigo-700 text-white font-semibold text-sm shadow-luxury-btn hover:shadow-indigo-500/40 transition-all fintech-interactive shrink-0"
-          data-purpose="apply-ipo-action"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <line x1="12" x2="12" y1="5" y2="19"></line>
             <line x1="5" x2="19" y1="12" y2="12"></line>
           </svg>
@@ -448,7 +349,6 @@ export default function UserDashboard() {
       {/* END: Hero Welcome & Quick Action */}
 
       {/* BEGIN: 3 Premier Metric Summary Cards */}
-<<<<<<< HEAD
       <section
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
         data-purpose="metric-overview-grid"
@@ -460,21 +360,12 @@ export default function UserDashboard() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Total Applications
             </span>
-=======
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" data-purpose="metric-overview-grid">
-        {/* Card 1: Total Applications */}
-        <article className="fintech-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-slate-100/60 pointer-events-none transition-transform group-hover:scale-110"></div>
-          <div className="flex items-start justify-between relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Applications</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
               All-time
             </span>
           </div>
           <div className="mt-4 flex items-baseline justify-between relative z-10">
             <div>
-<<<<<<< HEAD
               <p className="text-3xl font-extrabold text-slate-900 tracking-tight">
                 {summary.totalApplications}
               </p>
@@ -493,54 +384,29 @@ export default function UserDashboard() {
                   strokeLinejoin="round"
                   strokeWidth="2.5"
                 ></path>
-=======
-              <p className="text-3xl font-extrabold text-midnight-950 font-mono tracking-tight">
-                {summary.totalApplications}
-              </p>
-              <p className="text-xs font-medium text-slate-500 mt-1">
-                Across {summary.companiesCount} {summary.companiesCount === 1 ? 'Company' : 'Companies'}
-              </p>
-            </div>
-            {/* Sparkline */}
-            <div className="w-16 h-8 text-indigo-500 shrink-0">
-              <svg className="w-full h-full" fill="none" viewBox="0 0 64 32">
-                <path d="M2 26 C 14 24, 22 14, 34 18 C 46 22, 54 8, 62 6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5"></path>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </svg>
             </div>
           </div>
         </article>
 
         {/* Card 2: Allotment Win Rate */}
-<<<<<<< HEAD
         <article className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-card-subtle flex flex-col justify-between relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-50/60 pointer-events-none transition-transform group-hover:scale-110"></div>
           <div className="flex items-start justify-between relative z-10">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Allotment Win Rate
             </span>
-=======
-        <article className="fintech-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-50/60 pointer-events-none transition-transform group-hover:scale-110"></div>
-          <div className="flex items-start justify-between relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Allotment Win Rate</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
               {summary.winRate}% Win
             </span>
           </div>
           <div className="mt-4 flex items-baseline justify-between relative z-10">
             <div>
-<<<<<<< HEAD
               <p className="text-3xl font-extrabold text-slate-900 tracking-tight">
                 {summary.allotted}{' '}
                 <span className="text-sm font-semibold text-slate-400">
                   / {summary.totalApplications}
                 </span>
-=======
-              <p className="text-3xl font-extrabold text-midnight-950 font-mono tracking-tight">
-                {summary.allotted} <span className="text-sm font-semibold text-slate-400">/ {summary.totalApplications}</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </p>
               <p className="text-xs font-semibold text-emerald-600 mt-1 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
@@ -550,7 +416,6 @@ export default function UserDashboard() {
             {/* Sparkline */}
             <div className="w-16 h-8 text-emerald-500 shrink-0">
               <svg className="w-full h-full" fill="none" viewBox="0 0 64 32">
-<<<<<<< HEAD
                 <path
                   d="M2 28 C 16 28, 24 16, 38 18 C 48 20, 54 8, 62 4"
                   stroke="currentColor"
@@ -558,39 +423,25 @@ export default function UserDashboard() {
                   strokeLinejoin="round"
                   strokeWidth="2.5"
                 ></path>
-=======
-                <path d="M2 28 C 16 28, 24 16, 38 18 C 48 20, 54 8, 62 4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5"></path>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </svg>
             </div>
           </div>
         </article>
 
         {/* Card 3: Realized Profit */}
-<<<<<<< HEAD
         <article className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-card-subtle flex flex-col justify-between relative overflow-hidden group">
           <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-50/70 pointer-events-none transition-transform group-hover:scale-110"></div>
           <div className="flex items-start justify-between relative z-10">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Realized Profit
             </span>
-=======
-        <article className="fintech-card rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-50/70 pointer-events-none transition-transform group-hover:scale-110"></div>
-          <div className="flex items-start justify-between relative z-10">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Realized Profit</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
               +18.4% YoY
             </span>
           </div>
           <div className="mt-4 flex items-baseline justify-between relative z-10">
             <div>
-<<<<<<< HEAD
               <p className="text-3xl font-extrabold text-emerald-600 tracking-tight">
-=======
-              <p className="text-3xl font-extrabold text-emerald-600 font-mono tracking-tight">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 ₹{formatINR(summary.realizedProfit)}
               </p>
               <p className="text-xs font-medium text-emerald-700/80 mt-1">
@@ -600,7 +451,6 @@ export default function UserDashboard() {
             {/* Sparkline */}
             <div className="w-16 h-8 text-emerald-500 shrink-0">
               <svg className="w-full h-full" fill="none" viewBox="0 0 64 32">
-<<<<<<< HEAD
                 <path
                   d="M2 24 C 14 26, 26 14, 40 12 C 50 10, 56 4, 62 2"
                   stroke="currentColor"
@@ -608,9 +458,6 @@ export default function UserDashboard() {
                   strokeLinejoin="round"
                   strokeWidth="2.5"
                 ></path>
-=======
-                <path d="M2 24 C 14 26, 26 14, 40 12 C 50 10, 56 4, 62 2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5"></path>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </svg>
             </div>
           </div>
@@ -619,7 +466,6 @@ export default function UserDashboard() {
       {/* END: Metric Summary Cards */}
 
       {/* BEGIN: Quick Action & Shortcut Row */}
-<<<<<<< HEAD
       <section
         className="grid grid-cols-1 md:grid-cols-2 gap-5"
         data-purpose="quick-access-shortcuts"
@@ -628,18 +474,10 @@ export default function UserDashboard() {
         <div
           onClick={() => navigate('/user/ipos')}
           className="cursor-pointer bg-white border border-slate-200/80 hover:border-emerald-300 shadow-card-subtle hover:shadow-md transition-all duration-200 rounded-2xl p-5 group flex flex-col justify-between relative overflow-hidden"
-=======
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5" data-purpose="quick-access-shortcuts">
-        {/* Card 1: Available IPOs */}
-        <div
-          onClick={() => navigate('/user/ipos')}
-          className="cursor-pointer bg-gradient-to-br from-white via-indigo-50/30 to-white border border-slate-200/80 hover:border-indigo-300 shadow-[0_4px_20px_-4px_rgba(79,70,229,0.08)] hover:shadow-[0_8px_30px_-6px_rgba(79,70,229,0.16)] transition-all duration-300 rounded-2xl p-5 group flex flex-col justify-between relative overflow-hidden"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         >
           <div className="space-y-3.5 relative z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-<<<<<<< HEAD
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-sm">
                   <svg
                     className="w-5 h-5"
@@ -650,29 +488,17 @@ export default function UserDashboard() {
                     strokeWidth="2"
                     viewBox="0 0 24 24"
                   >
-=======
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-200/60 text-indigo-600 flex items-center justify-center shadow-sm">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                     <line x1="12" x2="12" y1="18" y2="12"></line>
                     <line x1="9" x2="15" y1="15" y2="15"></line>
                   </svg>
                 </div>
-<<<<<<< HEAD
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
                   Available IPOs
                 </h3>
               </div>
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-=======
-                <h3 className="text-sm font-bold text-midnight-950 group-hover:text-indigo-600 transition-colors">
-                  Available IPOs
-                </h3>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 {openIpos.length} OPEN
               </span>
@@ -682,7 +508,6 @@ export default function UserDashboard() {
             <div className="space-y-1.5 pt-1 min-h-[50px] flex flex-col justify-center">
               {latestOpenIpo ? (
                 <>
-<<<<<<< HEAD
                   <p className="text-xs text-slate-500 font-medium">
                     Latest Available IPO
                   </p>
@@ -692,26 +517,15 @@ export default function UserDashboard() {
                     </span>
                     {latestOpenIpo.ipo_price && (
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-=======
-                  <p className="text-xs text-slate-500 font-medium">Latest Available IPO</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">{latestOpenIpo.ipo_name}</span>
-                    {latestOpenIpo.ipo_price && (
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         ₹{formatINR(latestOpenIpo.ipo_price)}
                       </span>
                     )}
                   </div>
                 </>
               ) : (
-<<<<<<< HEAD
                 <p className="text-xs text-slate-500">
                   No open IPOs currently available for bidding
                 </p>
-=======
-                <p className="text-xs text-slate-500">No open IPOs currently available for bidding</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               )}
             </div>
           </div>
@@ -720,17 +534,12 @@ export default function UserDashboard() {
         {/* Card 2: IPO History & Bids */}
         <div
           onClick={() => navigate('/user/history')}
-<<<<<<< HEAD
           className="cursor-pointer bg-white border border-slate-200/80 hover:border-emerald-300 shadow-card-subtle hover:shadow-md transition-all duration-200 rounded-2xl p-5 group flex flex-col justify-between relative overflow-hidden"
-=======
-          className="cursor-pointer bg-gradient-to-br from-white via-emerald-50/25 to-white border border-slate-200/80 hover:border-emerald-300 shadow-[0_4px_20px_-4px_rgba(16,185,129,0.08)] hover:shadow-[0_8px_30px_-6px_rgba(16,185,129,0.16)] transition-all duration-300 rounded-2xl p-5 group flex flex-col justify-between relative overflow-hidden"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         >
           <div className="space-y-3.5 relative z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shadow-sm">
-<<<<<<< HEAD
                   <svg
                     className="w-5 h-5"
                     fill="none"
@@ -740,18 +549,11 @@ export default function UserDashboard() {
                     strokeWidth="2"
                     viewBox="0 0 24 24"
                   >
-=======
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12 6 12 12 16 14"></polyline>
                   </svg>
                 </div>
-<<<<<<< HEAD
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
-=======
-                <h3 className="text-sm font-bold text-midnight-950 group-hover:text-emerald-600 transition-colors">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                   IPO History &amp; Bids
                 </h3>
               </div>
@@ -764,26 +566,17 @@ export default function UserDashboard() {
             <div className="space-y-2 pt-1 min-h-[50px] flex flex-col justify-center">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500 font-medium">Applied:</span>
-<<<<<<< HEAD
                 <span className="font-bold text-slate-900">
                   {summary.totalApplications}{' '}
                   {summary.totalApplications === 1
                     ? 'Application'
                     : 'Applications'}{' '}
                   • ₹{formatINR(summary.totalCapital)}
-=======
-                <span className="font-bold text-slate-900 font-mono">
-                  {summary.totalApplications} {summary.totalApplications === 1 ? 'Application' : 'Applications'} • ₹{formatINR(summary.totalCapital)}
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500 font-medium">Allotted:</span>
-<<<<<<< HEAD
                 <span className="font-bold text-emerald-600">
-=======
-                <span className="font-bold text-emerald-600 font-mono">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                   {summary.allotted} Allotted ({summary.winRate}% Hit)
                 </span>
               </div>
@@ -794,19 +587,14 @@ export default function UserDashboard() {
       {/* END: Quick Action Cards */}
 
       {/* BEGIN: Recent Participations Table */}
-<<<<<<< HEAD
       <section
         className="bg-white rounded-2xl border border-slate-200/90 shadow-card-subtle overflow-hidden"
         data-purpose="recent-participations-section"
       >
-=======
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-luxury-card overflow-hidden" data-purpose="recent-participations-section">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         {/* Table Header Title Bar */}
         <div className="p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-<<<<<<< HEAD
               <h2 className="text-base font-bold text-slate-900 tracking-tight">
                 Recent IPO Participations
               </h2>
@@ -823,19 +611,6 @@ export default function UserDashboard() {
             <Link
               to="/user/history"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-800 transition-colors px-3 py-1.5 rounded-lg bg-emerald-50/70 hover:bg-emerald-100/70"
-=======
-              <h2 className="text-base font-bold text-midnight-950 tracking-tight">Recent IPO Participations</h2>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Detailed log of bids, allotment states, and recorded gains across demat accounts
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-block text-xs font-mono text-slate-400">Sync: 2m ago</span>
-            <Link
-              to="/user/history"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors px-3 py-1.5 rounded-lg bg-indigo-50/70 hover:bg-indigo-100/70"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             >
               <span>View All Records</span>
               <span>→</span>
@@ -848,7 +623,6 @@ export default function UserDashboard() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200/70 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-<<<<<<< HEAD
                 <th className="py-3 px-6" scope="col">
                   IPO
                 </th>
@@ -870,15 +644,6 @@ export default function UserDashboard() {
                 <th className="py-3 px-6 text-right" scope="col">
                   Action
                 </th>
-=======
-                <th className="py-3 px-6" scope="col">IPO</th>
-                <th className="py-3 px-6" scope="col">Lots Applied</th>
-                <th className="py-3 px-6" scope="col">Amount</th>
-                <th className="py-3 px-6" scope="col">Status</th>
-                <th className="py-3 px-6" scope="col">P&amp;L Gain</th>
-                <th className="py-3 px-6" scope="col">Date</th>
-                <th className="py-3 px-6 text-right" scope="col">Action</th>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -886,7 +651,6 @@ export default function UserDashboard() {
                 <tr>
                   <td colSpan="7" className="py-16 text-center text-slate-400">
                     <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
-<<<<<<< HEAD
                       <svg
                         className="w-6 h-6"
                         fill="none"
@@ -911,19 +675,6 @@ export default function UserDashboard() {
                     <Link
                       to="/user/ipos"
                       className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-all"
-=======
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                    </div>
-                    <p className="text-sm font-bold text-slate-700">No IPO records found</p>
-                    <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                      You haven&apos;t participated in any IPOs yet. Once you apply, your bids will appear here.
-                    </p>
-                    <Link
-                      to="/user/ipos"
-                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                     >
                       <span>Explore Open IPOs</span>
                       <span>→</span>
@@ -932,7 +683,6 @@ export default function UserDashboard() {
                 </tr>
               ) : (
                 displayedItems.map((item) => {
-<<<<<<< HEAD
                   const badgeStyle =
                     SCRIP_BADGE_STYLES[
                       item.colorIndex % SCRIP_BADGE_STYLES.length
@@ -951,57 +701,31 @@ export default function UserDashboard() {
                           <div
                             className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-xs shrink-0 ${badgeStyle}`}
                           >
-=======
-                  const badgeStyle = SCRIP_BADGE_STYLES[item.colorIndex % SCRIP_BADGE_STYLES.length]
-                  const targetDetailUrl = item.isDemo ? '/user/history' : `/user/ipos/${item.id}`
-                  return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                      {/* IPO: initials badge, original name, and code */}
-                      <td className="py-4 px-6 font-medium text-slate-900">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold text-xs shrink-0 ${badgeStyle}`}>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                             {item.initials}
                           </div>
                           <div>
                             <Link
                               to={targetDetailUrl}
-<<<<<<< HEAD
                               className="font-bold text-slate-900 leading-tight hover:text-emerald-600 transition-colors block"
-=======
-                              className="font-bold text-midnight-950 leading-tight hover:text-indigo-600 transition-colors block"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                             >
                               {item.name}
                             </Link>
                             {item.code && item.code !== item.name && (
-<<<<<<< HEAD
                               <span className="text-[11px] text-slate-400">
                                 {item.code}
                               </span>
-=======
-                              <span className="text-[11px] font-mono text-slate-400">{item.code}</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                             )}
                           </div>
                         </div>
                       </td>
 
                       {/* Lots Applied: only lots (no 30 sh) */}
-<<<<<<< HEAD
                       <td className="py-4 px-6 text-xs font-semibold text-slate-800 whitespace-nowrap">
-=======
-                      <td className="py-4 px-6 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         {item.lots} Lot{item.lots > 1 ? 's' : ''}
                       </td>
 
                       {/* Amount */}
-<<<<<<< HEAD
                       <td className="py-4 px-6 text-xs text-slate-600 whitespace-nowrap">
-=======
-                      <td className="py-4 px-6 font-mono text-xs text-slate-600 whitespace-nowrap">
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         ₹{formatINR(item.amount)}
                       </td>
 
@@ -1026,13 +750,8 @@ export default function UserDashboard() {
                           </span>
                         )}
                         {item.status === 'APPLIED' && (
-<<<<<<< HEAD
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-=======
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                             Applied
                           </span>
                         )}
@@ -1042,62 +761,42 @@ export default function UserDashboard() {
                       <td className="py-4 px-6 whitespace-nowrap">
                         {item.status === 'SELECTED' && (
                           <>
-<<<<<<< HEAD
                             <span className="font-bold text-emerald-600 text-xs">
                               {item.profitText}
                             </span>
                             <p className="text-[10px] font-semibold text-emerald-700/80">
                               {item.profitSub}
                             </p>
-=======
-                            <span className="font-bold text-emerald-600 font-mono text-xs">{item.profitText}</span>
-                            <p className="text-[10px] font-semibold text-emerald-700/80 font-mono">{item.profitSub}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                           </>
                         )}
                         {item.status === 'PENDING' && (
                           <>
-<<<<<<< HEAD
                             <span className="font-semibold text-amber-600 text-xs">
                               {item.profitText}
                             </span>
                             <p className="text-[10px] text-slate-400 font-medium">
                               {item.profitSub}
                             </p>
-=======
-                            <span className="font-semibold text-amber-600 font-mono text-xs">{item.profitText}</span>
-                            <p className="text-[10px] text-slate-400 font-medium">{item.profitSub}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                           </>
                         )}
                         {item.status === 'REJECTED' && (
                           <>
-<<<<<<< HEAD
                             <span className="font-medium text-slate-400 text-xs">
                               {item.profitText}
                             </span>
                             <p className="text-[10px] text-slate-400">
                               {item.profitSub}
                             </p>
-=======
-                            <span className="font-medium text-slate-400 text-xs">{item.profitText}</span>
-                            <p className="text-[10px] text-slate-400 font-mono">{item.profitSub}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                           </>
                         )}
                         {item.status === 'APPLIED' && (
                           <>
-<<<<<<< HEAD
                             <span className="font-bold text-emerald-600 text-xs">
                               {item.profitText}
                             </span>
                             <p className="text-[10px] text-emerald-700/80 font-medium">
                               {item.profitSub}
                             </p>
-=======
-                            <span className="font-bold text-emerald-600 font-mono text-xs">{item.profitText}</span>
-                            <p className="text-[10px] text-emerald-700/80 font-medium">{item.profitSub}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                           </>
                         )}
                       </td>
@@ -1111,11 +810,7 @@ export default function UserDashboard() {
                       <td className="py-4 px-6 text-right whitespace-nowrap">
                         <Link
                           to={targetDetailUrl}
-<<<<<<< HEAD
                           className="inline-flex items-center text-xs font-semibold text-emerald-600 hover:text-emerald-800 hover:underline transition-colors"
-=======
-                          className="inline-flex items-center text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors"
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                         >
                           View Details
                         </Link>
@@ -1145,11 +840,7 @@ export default function UserDashboard() {
             >
               Previous
             </button>
-<<<<<<< HEAD
             <span className="px-2 text-slate-700 font-bold">{currentPage}</span>
-=======
-            <span className="px-2 font-mono text-slate-700 font-bold">{currentPage}</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import {
   DASH,
@@ -18,7 +19,6 @@ import {
   buildKpiView,
   buildFinancialView,
 } from '../../utils/ipoDisplay'
-
 /**
  * The tabs of an IPO page. Used by the public IPO page (/ipos/:id) and by the admin import preview,
  * so the preview shows exactly what the page will show. Every component takes `model`, built by
@@ -32,18 +32,15 @@ const TAB_DEFS = [
   { id: 'company', label: 'Company & Promoters' },
   { id: 'docs_faq', label: 'Documents & FAQs' },
 ]
-
 const ACCENT = {
   emerald: 'border-emerald-600 text-emerald-600',
   indigo: 'border-indigo-600 text-indigo-700',
 }
-
 const CARD =
   'bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-sm'
 const CARD_TITLE = 'text-base sm:text-lg font-bold text-slate-900'
 const TABLE_HEAD_ROW =
   'border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-50/60'
-
 export function IpoTabBar({ active, onChange, accent = 'emerald' }) {
   return (
     <nav
@@ -70,7 +67,6 @@ export function IpoTabBar({ active, onChange, accent = 'emerald' }) {
     </nav>
   )
 }
-
 // ── small building blocks ───────────────────────────────────────────────────
 function InfoRow({ label, children }) {
   return (
@@ -80,7 +76,6 @@ function InfoRow({ label, children }) {
     </div>
   )
 }
-
 function StatCard({ label, value, sub, valueClass = 'text-slate-900' }) {
   return (
     <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition-all">
@@ -92,12 +87,10 @@ function StatCard({ label, value, sub, valueClass = 'text-slate-900' }) {
     </div>
   )
 }
-
 const CHIP_TONE = {
   slate: 'bg-slate-100 text-slate-700',
   emerald: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
 }
-
 function ChipList({ title, items, tone = 'slate' }) {
   if (!Array.isArray(items) || items.length === 0) return null
   return (
@@ -118,7 +111,6 @@ function ChipList({ title, items, tone = 'slate' }) {
     </div>
   )
 }
-
 function ExternalLink({ href, children }) {
   const safe = safeHref(href)
   if (!safe) return <>{children}</>
@@ -133,7 +125,6 @@ function ExternalLink({ href, children }) {
     </a>
   )
 }
-
 // ── the four cards above the tabs ───────────────────────────────────────────
 export function KeyMetricCards({ model }) {
   const { d, ipo_price, start_date, end_date } = model
@@ -143,7 +134,6 @@ export function KeyMetricCards({ model }) {
     : toNum(d.max_price) !== null
       ? fmtRupees(d.max_price)
       : DASH
-
   return (
     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
@@ -174,7 +164,6 @@ export function KeyMetricCards({ model }) {
     </section>
   )
 }
-
 // ── tab: Overview & Schedule ────────────────────────────────────────────────
 export function OverviewTab({ model }) {
   const { d, issue, start_date, end_date } = model
@@ -197,7 +186,6 @@ export function OverviewTab({ model }) {
   const objects = Array.isArray(issue.objects_of_the_issue)
     ? issue.objects_of_the_issue
     : []
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -230,7 +218,6 @@ export function OverviewTab({ model }) {
           ))}
         </div>
       </section>
-
       <section className={CARD}>
         <h3 className={`${CARD_TITLE} mb-4`}>Issue Details</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8">
@@ -282,7 +269,6 @@ export function OverviewTab({ model }) {
           </InfoRow>
         </div>
       </section>
-
       <section className={CARD}>
         <h3 className={`${CARD_TITLE} mb-4`}>Objects of the Issue</h3>
         {objects.length > 0 ? (
@@ -301,12 +287,97 @@ export function OverviewTab({ model }) {
     </div>
   )
 }
-
 // ── tab: GMP & Subscription ─────────────────────────────────────────────────
+function GmpDisclaimerModal({ open, onClose }) {
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    dialogRef.current?.focus()
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gmp-disclaimer-title"
+        tabIndex={-1}
+        className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden outline-none"
+      >
+        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-7 h-7 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-sm font-bold flex-shrink-0"
+            >
+              ⓘ
+            </span>
+            <h4
+              id="gmp-disclaimer-title"
+              className="text-base sm:text-lg font-bold text-slate-900"
+            >
+              Grey Market Premium (GMP) Disclaimer
+            </h4>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-4 text-sm text-slate-600 leading-relaxed">
+          <p>
+            Grey Market Premium (GMP) figures are unofficial, unverified and
+            unregulated market information. GMP should not be considered an
+            indicator of an IPO&apos;s actual listing price, future market price
+            or expected returns. Actual listing performance may differ
+            significantly from any GMP figure shown.
+          </p>
+          <p>
+            IPO Tracer does not recommend or participate in grey market
+            transactions. This information is provided for informational and
+            educational purposes only and should not be considered investment
+            advice or a recommendation to buy or sell securities.
+          </p>
+        </div>
+
+        <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function GmpSubscriptionTab({ model }) {
   const { gmp, sub } = model
+  const [showDisclaimerModal, setShowDisclaimerModal] = useState(false)
   const profit = toNum(gmp.estimated_profit_per_lot)
-
   const subCards = [
     { label: 'Total Overall', value: sub.total, accent: false },
     { label: 'Retail Individual (RII)', value: sub.retail, accent: true },
@@ -314,7 +385,6 @@ export function GmpSubscriptionTab({ model }) {
     { label: 'Qualified Institutional (QIB)', value: sub.qib, accent: false },
   ]
   const maxSub = Math.max(0, ...subCards.map((c) => toNum(c.value) ?? 0))
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -357,7 +427,6 @@ export function GmpSubscriptionTab({ model }) {
             </p>
           </div>
         </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6">
           <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-100">
             <p className="text-xs text-slate-500 font-medium">
@@ -395,14 +464,24 @@ export function GmpSubscriptionTab({ model }) {
             </p>
           </div>
         </div>
-
-        <div className="mt-6 p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
-          <strong>Disclaimer:</strong>{' '}
-          {gmp.disclaimer ||
-            'GMP is unofficial and for informational purposes only. It is not official exchange data and does not guarantee listing gains.'}
+        <div className="mt-6 p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-amber-900 leading-relaxed flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Disclaimer:</strong> Unofficial &amp; unregulated market
+            information. Not an indicator of listing price or expected returns.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowDisclaimerModal(true)}
+            className="font-semibold text-amber-950 underline underline-offset-2 hover:text-amber-700 whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 rounded"
+          >
+            ⓘ GMP Disclaimer
+          </button>
         </div>
+        <GmpDisclaimerModal
+          open={showDisclaimerModal}
+          onClose={() => setShowDisclaimerModal(false)}
+        />
       </section>
-
       <section className={CARD}>
         <div className="flex items-center justify-between mb-6 gap-3">
           <div>
@@ -452,12 +531,10 @@ export function GmpSubscriptionTab({ model }) {
     </div>
   )
 }
-
 // ── tab: Lots & Quotas ──────────────────────────────────────────────────────
 export function LotsQuotaTab({ model }) {
   const { quota, lots } = model
   const pct = (v) => (toNum(v) !== null ? `${fmtNum(v)}%` : DASH)
-
   const quotas = [
     {
       chip: 'QIB Quota',
@@ -484,7 +561,6 @@ export function LotsQuotaTab({ model }) {
       note: 'Split between Small HNI (₹2L–₹10L) and Big HNI (above ₹10L).',
     },
   ]
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -513,7 +589,6 @@ export function LotsQuotaTab({ model }) {
           ))}
         </div>
       </section>
-
       <section className={CARD}>
         <h3 className={`${CARD_TITLE} mb-6`}>
           Lot Size &amp; Application Breakdown
@@ -564,13 +639,11 @@ export function LotsQuotaTab({ model }) {
     </div>
   )
 }
-
 // ── tab: Financials & KPIs ──────────────────────────────────────────────────
 export function FinancialsTab({ model }) {
   const { fin, kpi } = model
   const finView = buildFinancialView(fin)
   const kpiView = buildKpiView(kpi)
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -591,7 +664,6 @@ export function FinancialsTab({ model }) {
           ))}
         </div>
       </section>
-
       <section className={CARD}>
         <div className="flex items-center justify-between mb-5 gap-3">
           <div>
@@ -648,7 +720,6 @@ export function FinancialsTab({ model }) {
           </p>
         )}
       </section>
-
       {kpiView.rows.length > 0 && (
         <section className={CARD}>
           <h3 className={`${CARD_TITLE} mb-5`}>
@@ -697,7 +768,6 @@ export function FinancialsTab({ model }) {
     </div>
   )
 }
-
 // ── tab: Company & Promoters ────────────────────────────────────────────────
 export function CompanyTab({ model }) {
   const { comp, issue, contact } = model
@@ -707,7 +777,6 @@ export function CompanyTab({ model }) {
       ? issue.registrar
       : null
   const registrarUrl = safeHref(registrar?.website)
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -748,7 +817,6 @@ export function CompanyTab({ model }) {
               </div>
             )}
         </div>
-
         {facts.length > 0 && (
           <div className="pt-4 mt-4 border-t border-slate-100">
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
@@ -763,7 +831,6 @@ export function CompanyTab({ model }) {
             </div>
           </div>
         )}
-
         <div className="mt-2 border-t border-slate-100 space-y-0">
           <ChipList
             title="Core Business Activities"
@@ -797,7 +864,6 @@ export function CompanyTab({ model }) {
           />
         </div>
       </section>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className={CARD}>
           <h3 className="text-base font-bold text-slate-900 mb-4">
@@ -843,7 +909,6 @@ export function CompanyTab({ model }) {
             </div>
           </div>
         </section>
-
         <section className={CARD}>
           <h3 className="text-base font-bold text-slate-900 mb-4">
             Contact Details
@@ -885,7 +950,6 @@ export function CompanyTab({ model }) {
     </div>
   )
 }
-
 // ── tab: Documents & FAQs ───────────────────────────────────────────────────
 function DocCard({ title, subtitle, href, buttonLabel, iconClass, primary }) {
   const safe = safeHref(href)
@@ -923,7 +987,6 @@ function DocCard({ title, subtitle, href, buttonLabel, iconClass, primary }) {
     </div>
   )
 }
-
 function FaqItem({ index, question, answer }) {
   const [open, setOpen] = useState(false)
   return (
@@ -951,11 +1014,9 @@ function FaqItem({ index, question, answer }) {
     </div>
   )
 }
-
 export function DocsFaqTab({ model }) {
   const { docs, faqs } = model
   const list = Array.isArray(faqs) ? faqs : []
-
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -985,7 +1046,6 @@ export function DocsFaqTab({ model }) {
           </p>
         )}
       </section>
-
       <section className={CARD}>
         <div className="flex items-center justify-between mb-5 gap-3">
           <h3 className={CARD_TITLE}>
@@ -1017,7 +1077,6 @@ export function DocsFaqTab({ model }) {
     </div>
   )
 }
-
 // ── picks the tab body ──────────────────────────────────────────────────────
 export function IpoTabContent({ tab, model }) {
   switch (tab) {

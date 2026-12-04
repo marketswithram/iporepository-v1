@@ -1,212 +1,525 @@
-<<<<<<< HEAD
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getAdminIpos, getIpoSettlementReport } from '../../services/ipoService'
-import { buildSettlementReport, buildReportCsv } from '../../utils/settlementReport'
-import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters'
-/** * Reports: one completed IPO at a time, exactly as it was published. *   - IPO numbers (profit, charges, tax, shared out) come from the saved settlement calculation, so they match the *     Automated Settlement screen. *   - Every participant shows the investor AND the applied-from person, whether they were allotted, and what each of *     the two people gets (80 / 20 through an account holder, 100% on an own account). *   - The admin participant ("markets with ram") is a participant only: never allotted, it just shares the profit. */
-function Tile({ label, value, hint, color = 'text-gray-900', testId }) { return (<div className="bg-gray-50 rounded-lg p-3" data-testid={testId}>      <p className="text-[11px] text-gray-500 font-medium">{label}</p>      <p className={`font-bold text-base mt-0.5 ${color}`}>{value}</p>      {hint && <p className="text-[10px] text-gray-400 mt-0.5">{hint}</p>}    </div>) }
-const money = v => (v === null || v === undefined ? '—' : formatCurrency(v))
-function Person({ name, username }) { return (<>      <p className="font-medium text-gray-900">{name}</p>      {username && <p className="text-gray-400">@{username}</p>}    </>) }
-export default function AdminReports() {
-    const [completedIpos, setCompletedIpos] = useState([])
-    const [selectedIpo, setSelectedIpo] = useState(null)
-    const [raw, setRaw] = useState(null)   // { participants, results, run } of the selected IPO
-    const [loading,       setLoading]       = useState(true)
-    const [reportLoading, setReportLoading] = useState(false)
-    const [listError,     setListError]     = useState('')
-    const [error,         setError]         = useState('')
-    const latestRequest = useRef(0)
-    useEffect(() => { getAdminIpos({ status: 'COMPLETED', pageSize: 100 }).then(({ data }) => setCompletedIpos(data)).catch(() => setListError('Failed to load completed IPOs.')).finally(() => setLoading(false)) }, [])
-    // Clicking IPO A and then IPO B quickly must never leave A's numbers under B's name
-    const handleSelectIpo = async ipo => {
-        const mine = ++latestRequest.current
-        setSelectedIpo(ipo)
-        setRaw(null)
-        setError('')
-        setReportLoading(true)
-        try {
-            const data = await getIpoSettlementReport(ipo.id)
-            if (mine === latestRequest.current) setRaw(data)
-        } catch {
-            if (mine === latestRequest.current) setError(`Failed to load the report for ${ipo.ipo_name}.`)
-        } finally {
-            if (mine === latestRequest.current) setReportLoading(false)
-        }
-    }
-    const report = useMemo(() => (raw ? buildSettlementReport({ ...raw, ipoPrice: selectedIpo?.ipo_price }) : null), [raw, selectedIpo],)
-    const handleExportCSV = () => {
-        if (!report?.rows.length) return
-        const blob = new Blob([buildReportCsv(report)], { type: 'text/csv;charset=utf-8' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url; a.download = `${selectedIpo?.ipo_code ?? 'report'}_results.csv`
-        a.click(); URL.revokeObjectURL(url)
-    }
-    const t = report?.totals
-    const s = report?.summary
-    return (<div className="space-y-6 animate-fade-in">      <h1 className="page-title">Reports</h1>
-        {listError && <div className="alert-error">{listError}</div>}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">        {/* Completed IPOs list */}        <div className="bg-white rounded-xl border border-gray-200 shadow-sm self-start">          <div className="px-5 py-4 border-b border-gray-100">            <h2 className="section-title">Completed IPOs</h2>          </div>          <div className="divide-y divide-gray-100 max-h-[600px] overflow-y-auto">            {loading ? (<div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" /></div>) : completedIpos.length === 0 ? (<div className="py-10 text-center text-gray-400 text-sm">No completed IPOs yet</div>) : completedIpos.map(ipo => (<button key={ipo.id} onClick={() => handleSelectIpo(ipo)} className={`w-full text-left px-5 py-3.5 hover:bg-gray-50 transition-colors ${selectedIpo?.id === ipo.id ? 'bg-indigo-50 border-l-2 border-indigo-600' : ''}`}>                <p className="font-semibold text-sm text-gray-900">{ipo.ipo_name}</p>                <div className="flex items-center gap-2 mt-0.5">                  <code className="text-xs text-gray-400">{ipo.ipo_code}</code>                  {ipo.overall_profit != null && (<span className="text-xs text-green-600 font-medium" title="Profit shared out among the participants">                      shared {formatCurrency(ipo.overall_profit)}                    </span>)}                </div>              </button>))}          </div>        </div>
-            {/* Report detail */}        <div className="md:col-span-2 space-y-4 min-w-0">          {!selectedIpo ? (<div className="bg-white rounded-xl border border-gray-200 shadow-sm py-16 text-center text-gray-400">              <p className="text-3xl mb-3"> </p>              <p>Select a completed IPO to view its report</p>            </div>) : (<>              <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-6 py-5" data-testid="report-header">                <div className="flex items-start justify-between gap-3 mb-4">                  <div>                    <h2 className="section-title">{selectedIpo.ipo_name}</h2>                    <p className="text-xs text-gray-400">                      {selectedIpo.ipo_code}                      {t && ` · ${t.participants} participant${t.participants === 1 ? '' : 's'}`}                      {selectedIpo.completed_at && ` · completed ${formatDate(selectedIpo.completed_at)}`}                      {s?.publishedAt && ` · published ${formatDateTime(s.publishedAt)}`}                    </p>                  </div>                  <button onClick={handleExportCSV} disabled={!report?.rows.length} className="btn btn-secondary btn-sm shrink-0">                    ⬇ Export CSV                  </button>                </div>
-                {error && (<div className="alert-error flex items-center justify-between gap-3">                    <span>{error}</span>                    <button type="button" className="underline font-medium text-sm" onClick={() => handleSelectIpo(selectedIpo)}>Try again</button>                  </div>)}
-                {reportLoading && (<div className="flex justify-center py-6"><div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" /></div>)}
-                {report && (<div className="space-y-3">                    {/* the IPO's own numbers, as on the Automated Settlement screen */}                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">                      <Tile testId="tile-total-profit" label="Total IPO profit" value={money(s.totalProfit)} color="text-indigo-700" hint={s.totalProfit === null ? 'Not saved for this IPO' : `Sold at ${formatCurrency(s.effectiveSellingPrice)} on average · ${s.allottedLots} lot${s.allottedLots === 1 ? '' : 's'} allotted`} />                      <Tile testId="tile-charges" label="Selling charges" value={money(s.sellingCharges)} hint={s.sellingCharges === null ? 'Not saved for this IPO' : 'Taken off before sharing'} />                      <Tile testId="tile-tax" label="Tax reserve" value={money(s.taxReserve)} color="text-amber-700" hint={s.taxRate === null ? 'Added up from the rows' : `${Math.round(s.taxRate * 100)}% on the allotted sales`} />                      <Tile testId="tile-shared" label="Distributable profit" value={money(s.distributableProfit)} color="text-green-700" hint="Profit − tax reserve − charges" />                    </div>                    {/* the people */}                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">                      <Tile testId="tile-participants" label="Participants" value={t.participants} hint={`${t.allotted} allotted · ${t.notAllotted} not allotted${t.participantOnly ? ' (incl. admin, participant only)' : ''}`} />                      <Tile testId="tile-contributed" label="Total contributed" value={money(t.contributed)} hint="Money put in by everyone" />                      <Tile testId="tile-investors" label="Investors get" value={money(t.investorGets)} color="text-blue-700" hint="100% on own account, 80% through an account holder" />                      <Tile testId="tile-holders" label="Account holders get" value={money(t.holderGets)} color="text-purple-700" hint="20% when they applied for another investor" />                    </div>
-                    <p className={`text-xs ${report.reconciliation.ok ? 'text-emerald-700' : 'text-amber-700 font-medium'}`} data-testid="reconciliation">                      {report.reconciliation.ok ? `✓ The profit shares below add up to ${formatCurrency(report.reconciliation.sharesTotal)}${report.reconciliation.difference ? ` (the distributable profit is ${formatCurrency(report.reconciliation.distributable)}; the ${formatCurrency(Math.abs(report.reconciliation.difference))} difference is rounding of each share).` : ', the distributable profit.'}` : ` The profit shares below add up to ${formatCurrency(report.reconciliation.sharesTotal)} but the distributable profit is ${formatCurrency(report.reconciliation.distributable)}.`}                    </p>                    {report.notes.map(n => (<p key={n} className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{n}</p>))}                  </div>)}              </div>
-                {report && (<div className="table-wrapper overflow-x-auto" data-testid="report-table">                  <table className="table text-xs">                    <thead>                      <tr>                        <th>#</th>                        <th>Investor</th>                        <th>Applied from</th>                        <th className="text-right">Amount</th>                        <th className="text-center">Allotted</th>                        <th className="text-center">Lots allotted</th>                        <th className="text-right">Refund</th>                        <th className="text-right">Profit share</th>                        <th className="text-right">Tax reserve</th>                        <th className="text-right">Final settlement</th>                        <th className="text-right">Investor gets</th>                        <th className="text-right">Acct. holder gets</th>                      </tr>                    </thead>                    <tbody>                      {report.rows.map(r => (<tr key={r.participationId} data-testid={r.isAdmin ? 'report-row-admin' : 'report-row'}>                          <td className="text-gray-400">{r.serial}</td>                          <td>                            <Person name={r.investorName} username={r.investorUsername} />                            {r.isAdmin && <span className="badge badge-green mt-0.5">Participant only</span>}                          </td>                          <td>                            {r.samePerson && !r.isAdmin ? <span className="text-gray-400">same person</span> : <Person name={r.appliedFrom} username={r.appliedFromUsername} />}                          </td>                          <td className="text-right font-mono">{formatCurrency(r.amountContributed)}</td>                          <td className="text-center">                            {r.status === 'ALLOTTED' && <span className="badge badge-green">Yes</span>}                            {r.status === 'NOT_ALLOTTED' && <span className="badge badge-gray">No</span>}                            {r.status === 'NO_RESULT' && <span className="badge badge-yellow">No result</span>}                          </td>                          <td className="text-center font-mono">{r.lots}</td>                          <td className="text-right font-mono">{formatCurrency(r.refund)}</td>                          <td className={`text-right font-mono ${r.profitShare > 0 ? 'text-green-600 font-semibold' : r.profitShare < 0 ? 'text-red-600 font-semibold' : ''}`}>{formatCurrency(r.profitShare)}</td>                          <td className="text-right font-mono">{formatCurrency(r.taxReserve)}</td>                          <td className="text-right font-mono font-semibold text-blue-700">{formatCurrency(r.finalSettlement)}</td>                          <td className="text-right font-mono">{formatCurrency(r.investorGets)}</td>                          <td className="text-right font-mono">{formatCurrency(r.holderGets)}</td>                        </tr>))}                    </tbody>                    <tfoot className="bg-gray-50 font-bold text-gray-900 border-t-2 border-gray-200">                      <tr data-testid="report-totals">                        <td colSpan={3}>Total ({t.participants})</td>                        <td className="text-right font-mono">{formatCurrency(t.contributed)}</td>                        <td className="text-center">{t.allotted} Yes</td>                        <td className="text-center font-mono">{t.lots}</td>                        <td className="text-right font-mono">{formatCurrency(t.refund)}</td>                        <td className="text-right font-mono text-green-700">{formatCurrency(t.profitShares)}</td>                        <td className="text-right font-mono">{formatCurrency(t.taxReserve)}</td>                        <td className="text-right font-mono text-blue-700">{formatCurrency(t.finalSettlement)}</td>                        <td className="text-right font-mono">{formatCurrency(t.investorGets)}</td>                        <td className="text-right font-mono">{formatCurrency(t.holderGets)}</td>                      </tr>                    </tfoot>                  </table>                </div>)}            </>)}        </div>      </div>    </div>)
-=======
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { getAdminIpos, getIpoResultReport } from '../../services/ipoService'
-import { formatCurrency, formatDate, getIpoStatusBadgeClass, getIpoStatusLabel } from '../../utils/formatters'
-
+import {
+  buildSettlementReport,
+  buildReportCsv,
+} from '../../utils/settlementReport'
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from '../../utils/formatters'
+import { ADMIN_CARD, ADMIN_BTN_SECONDARY } from '../../utils/adminUi'
+/**
+ * Reports: one completed IPO at a time, exactly as it was published.
+ *   - IPO numbers (profit, charges, tax, shared out) come from the saved settlement calculation, so they match the
+ *     Automated Settlement screen.
+ *   - Every participant shows the investor AND the applied-from person, whether they were allotted, and what each of
+ *     the two people gets (80 / 20 through an account holder, 100% on an own account).
+ *   - The admin participant ("markets with ram") is a participant only: never allotted, it just shares the profit.
+ */
+const TILE_TONES = {
+  default: {
+    box: 'bg-slate-50 border-slate-100',
+    label: 'text-slate-500',
+    value: 'text-slate-800',
+    hint: 'text-slate-400',
+  },
+  emerald: {
+    box: 'bg-emerald-50/70 border-emerald-100',
+    label: 'text-emerald-800',
+    value: 'text-emerald-700',
+    hint: 'text-emerald-600/80',
+  },
+  amber: {
+    box: 'bg-slate-50 border-slate-100',
+    label: 'text-slate-500',
+    value: 'text-amber-700',
+    hint: 'text-slate-400',
+  },
+  blue: {
+    box: 'bg-blue-50/50 border-blue-100',
+    label: 'text-blue-800',
+    value: 'text-blue-600',
+    hint: 'text-blue-500',
+  },
+  purple: {
+    box: 'bg-purple-50/50 border-purple-100',
+    label: 'text-purple-800',
+    value: 'text-purple-600',
+    hint: 'text-purple-500',
+  },
+}
+function Tile({ label, value, hint, tone = 'default', testId }) {
+  const c = TILE_TONES[tone] ?? TILE_TONES.default
+  return (
+    <div className={`p-3.5 rounded-lg border ${c.box}`} data-testid={testId}>
+      <p className={`text-[11px] font-medium ${c.label}`}>{label}</p>
+      <p className={`text-lg font-bold mt-0.5 ${c.value}`}>{value}</p>
+      {hint && (
+        <p className={`text-[10px] mt-1 leading-snug ${c.hint}`}>{hint}</p>
+      )}
+    </div>
+  )
+}
+const money = (v) => (v === null || v === undefined ? '—' : formatCurrency(v))
+const TH =
+  'py-3 px-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider'
+const PILL =
+  'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border'
+function Person({ name, username }) {
+  return (
+    <>
+      <p className="font-bold text-slate-900 leading-tight">{name}</p>
+      {username && <p className="text-[11px] text-slate-400">@{username}</p>}
+    </>
+  )
+}
+function Spinner() {
+  return (
+    <div className="flex justify-center py-6">
+      <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
+}
 export default function AdminReports() {
   const [completedIpos, setCompletedIpos] = useState([])
-  const [selectedIpo,   setSelectedIpo]   = useState(null)
-  const [report,        setReport]        = useState([])
-  const [loading,       setLoading]       = useState(true)
+  const [selectedIpo, setSelectedIpo] = useState(null)
+  const [raw, setRaw] = useState(null) // { participants, results, run } of the selected IPO
+  const [loading, setLoading] = useState(true)
   const [reportLoading, setReportLoading] = useState(false)
-  const [error,         setError]         = useState('')
-
+  const [listError, setListError] = useState('')
+  const [error, setError] = useState('')
+  const latestRequest = useRef(0)
   useEffect(() => {
     getAdminIpos({ status: 'COMPLETED', pageSize: 100 })
       .then(({ data }) => setCompletedIpos(data))
-      .catch(() => setError('Failed to load completed IPOs.'))
+      .catch(() => setListError('Failed to load completed IPOs.'))
       .finally(() => setLoading(false))
   }, [])
-
+  // Clicking IPO A and then IPO B quickly must never leave A's numbers under B's name
   const handleSelectIpo = async (ipo) => {
+    const mine = ++latestRequest.current
     setSelectedIpo(ipo)
+    setRaw(null)
+    setError('')
     setReportLoading(true)
     try {
-      const data = await getIpoResultReport(ipo.id)
-      setReport(data)
+      const data = await getIpoSettlementReport(ipo.id)
+      if (mine === latestRequest.current) setRaw(data)
     } catch {
-      setError('Failed to load report for ' + ipo.ipo_name)
+      if (mine === latestRequest.current)
+        setError(`Failed to load the report for ${ipo.ipo_name}.`)
     } finally {
-      setReportLoading(false)
+      if (mine === latestRequest.current) setReportLoading(false)
     }
   }
-
+  const report = useMemo(
+    () =>
+      raw
+        ? buildSettlementReport({ ...raw, ipoPrice: selectedIpo?.ipo_price })
+        : null,
+    [raw, selectedIpo],
+  )
   const handleExportCSV = () => {
-    if (!report.length) return
-    const headers = ['Username', 'Full Name', 'Applied', 'Allotted', 'Lots', 'Applied From', 'Refund', 'Profit', 'Tax', 'Settlement']
-    const rows = report.map(r => [
-      r.username, r.full_name,
-      r.applied ? 'Yes' : 'No', r.allotted ? 'Yes' : 'No',
-      r.lots ?? 0, r.applied_from ?? '',
-      r.refund_amount ?? 0, r.profit_amount ?? 0,
-      r.tax_amount ?? 0, r.final_settlement_amount ?? 0,
-    ])
-    const csv = [headers, ...rows].map(row => row.map(v => `"${v}"`).join(',')).join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
-    const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href = url; a.download = `${selectedIpo?.ipo_code ?? 'report'}_results.csv`
-    a.click(); URL.revokeObjectURL(url)
+    if (!report?.rows.length) return
+    const blob = new Blob([buildReportCsv(report)], {
+      type: 'text/csv;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${selectedIpo?.ipo_code ?? 'report'}_results.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
-
-  const totals = report.reduce((acc, r) => ({
-    profit:     acc.profit     + Number(r.profit_amount     ?? 0),
-    tax:        acc.tax        + Number(r.tax_amount        ?? 0),
-    settlement: acc.settlement + Number(r.final_settlement_amount ?? 0),
-    refund:     acc.refund     + Number(r.refund_amount     ?? 0),
-    allotted:   acc.allotted   + (r.allotted ? 1 : 0),
-  }), { profit: 0, tax: 0, settlement: 0, refund: 0, allotted: 0 })
-
+  const t = report?.totals
+  const s = report?.summary
   return (
     <div className="space-y-6 animate-fade-in">
-      <h1 className="page-title">Reports</h1>
-
-      {error && <div className="alert-error">{error}</div>}
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Completed IPOs list */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <h2 className="section-title">Completed IPOs</h2>
-          </div>
-          <div className="divide-y divide-gray-100 max-h-[600px] overflow-y-auto">
-            {loading ? (
-              <div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" /></div>
-            ) : completedIpos.length === 0 ? (
-              <div className="py-10 text-center text-gray-400 text-sm">No completed IPOs yet</div>
-            ) : completedIpos.map(ipo => (
-              <button key={ipo.id} onClick={() => handleSelectIpo(ipo)}
-                className={`w-full text-left px-5 py-3.5 hover:bg-gray-50 transition-colors ${selectedIpo?.id === ipo.id ? 'bg-indigo-50 border-l-2 border-indigo-600' : ''}`}>
-                <p className="font-semibold text-sm text-gray-900">{ipo.ipo_name}</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <code className="text-xs text-gray-400">{ipo.ipo_code}</code>
-                  {ipo.overall_profit != null && <span className="text-xs text-green-600 font-medium">{formatCurrency(ipo.overall_profit)}</span>}
-                </div>
-              </button>
-            ))}
-          </div>
+      <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        Reports
+      </h1>
+      {listError && (
+        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          {listError}
         </div>
-
-        {/* Report Detail */}
-        <div className="md:col-span-2 space-y-4">
+      )}
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        {/* Completed IPOs list */}
+        <section
+          className={`${ADMIN_CARD} w-full lg:w-72 flex-shrink-0 overflow-hidden`}
+        >
+          <div className="px-4 py-3.5 border-b border-slate-100">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              Completed IPOs
+            </h2>
+          </div>
+          <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto">
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : completedIpos.length === 0 ? (
+              <div className="py-10 text-center text-slate-400 text-sm">
+                No completed IPOs yet
+              </div>
+            ) : (
+              completedIpos.map((ipo) => {
+                const active = selectedIpo?.id === ipo.id
+                return (
+                  <button
+                    key={ipo.id}
+                    onClick={() => handleSelectIpo(ipo)}
+                    className={`w-full text-left p-3.5 border-l-4 transition-colors ${active ? 'bg-emerald-50/60 border-emerald-600' : 'border-transparent hover:bg-slate-50'}`}
+                  >
+                    <p
+                      className={`text-xs text-slate-900 ${active ? 'font-bold' : 'font-semibold'}`}
+                    >
+                      {ipo.ipo_name}
+                    </p>
+                    <div className="flex items-center gap-2 mt-0.5 text-[11px]">
+                      <code className="text-slate-400">{ipo.ipo_code}</code>
+                      {ipo.overall_profit != null && (
+                        <span
+                          className="text-emerald-600 font-semibold"
+                          title="Profit shared out among the participants"
+                        >
+                          shared {formatCurrency(ipo.overall_profit)}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </section>
+        {/* Report detail */}
+        <section className="flex-1 w-full min-w-0 space-y-6">
           {!selectedIpo ? (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm py-16 text-center text-gray-400">
-              <p className="text-3xl mb-3">📈</p>
-              <p>Select a completed IPO to view its report</p>
+            <div className={`${ADMIN_CARD} py-16 text-center text-slate-400`}>
+              <svg
+                className="w-10 h-10 mx-auto mb-3 text-slate-300"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                  d="M3 17l6-6 4 4 8-8M14 7h7v7"
+                />
+              </svg>
+              <p className="text-sm">
+                Select a completed IPO to view its report
+              </p>
             </div>
           ) : (
             <>
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-6 py-5">
-                <div className="flex items-center justify-between mb-4">
+              <div
+                className={`${ADMIN_CARD} p-6 space-y-6`}
+                data-testid="report-header"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h2 className="section-title">{selectedIpo.ipo_name}</h2>
-                    <p className="text-xs text-gray-400">{selectedIpo.ipo_code} · {report.length} participants</p>
+                    <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                      {selectedIpo.ipo_name}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {selectedIpo.ipo_code}
+                      {t &&
+                        ` · ${t.participants} participant${t.participants === 1 ? '' : 's'}`}
+                      {selectedIpo.completed_at &&
+                        ` · completed ${formatDate(selectedIpo.completed_at)}`}
+                      {s?.publishedAt &&
+                        ` · published ${formatDateTime(s.publishedAt)}`}
+                    </p>
                   </div>
-                  <button onClick={handleExportCSV} disabled={!report.length} className="btn btn-secondary btn-sm">
-                    ⬇ Export CSV
+                  <button
+                    onClick={handleExportCSV}
+                    disabled={!report?.rows.length}
+                    className={`${ADMIN_BTN_SECONDARY} !px-3 !py-1.5 !text-xs shrink-0`}
+                  >
+                    <svg
+                      className="w-3.5 h-3.5 text-slate-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                      />
+                    </svg>
+                    Export CSV
                   </button>
                 </div>
-                {/* Summary row */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                  {[
-                    { label: 'Allotted',    value: `${totals.allotted} / ${report.length}` },
-                    { label: 'Total Profit', value: formatCurrency(totals.profit), color: 'text-green-700' },
-                    { label: 'Total Tax',    value: formatCurrency(totals.tax), color: 'text-amber-700' },
-                    { label: 'Total Settlement', value: formatCurrency(totals.settlement), color: 'text-blue-700' },
-                  ].map(({ label, value, color }) => (
-                    <div key={label} className="bg-gray-50 rounded-lg p-3 text-center">
-                      <p className={`font-bold text-sm ${color ?? 'text-gray-900'}`}>{value}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+                {error && (
+                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between gap-3">
+                    <span>{error}</span>
+                    <button
+                      type="button"
+                      className="underline font-medium text-sm"
+                      onClick={() => handleSelectIpo(selectedIpo)}
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
+                {reportLoading && <Spinner />}
+                {report && (
+                  <div className="space-y-4">
+                    {/* the IPO's own numbers, as on the Automated Settlement screen */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                      <Tile
+                        testId="tile-total-profit"
+                        label="Total IPO profit"
+                        value={money(s.totalProfit)}
+                        hint={
+                          s.totalProfit === null
+                            ? 'Not saved for this IPO'
+                            : `Sold at ${formatCurrency(s.effectiveSellingPrice)} on average · ${s.allottedLots} lot${s.allottedLots === 1 ? '' : 's'} allotted`
+                        }
+                      />
+                      <Tile
+                        testId="tile-charges"
+                        label="Selling charges"
+                        value={money(s.sellingCharges)}
+                        hint={
+                          s.sellingCharges === null
+                            ? 'Not saved for this IPO'
+                            : 'Taken off before sharing'
+                        }
+                      />
+                      <Tile
+                        testId="tile-tax"
+                        label="Tax reserve"
+                        value={money(s.taxReserve)}
+                        tone="amber"
+                        hint={
+                          s.taxRate === null
+                            ? 'Added up from the rows'
+                            : `${Math.round(s.taxRate * 100)}% on the allotted sales`
+                        }
+                      />
+                      <Tile
+                        testId="tile-shared"
+                        label="Distributable profit"
+                        value={money(s.distributableProfit)}
+                        tone="emerald"
+                        hint="Profit − tax reserve − charges"
+                      />
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {reportLoading ? (
-                <div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" /></div>
-              ) : (
-                <div className="table-wrapper">
-                  <table className="table text-xs">
-                    <thead><tr><th>#</th><th>Name</th><th>Applied</th><th>Allotted</th><th>Lots</th><th>Refund</th><th>Profit</th><th>Tax</th><th>Settlement</th></tr></thead>
-                    <tbody>
-                      {report.map((r, i) => (
-                        <tr key={r.participation_id}>
-                          <td className="text-gray-400">{i + 1}</td>
-                          <td><p className="font-medium">{r.full_name}</p><p className="text-gray-400">@{r.username}</p></td>
-                          <td>{r.applied ? '✅' : '❌'}</td>
-                          <td>{r.allotted ? '✅' : '❌'}</td>
-                          <td>{r.lots ?? 0}</td>
-                          <td>{formatCurrency(r.refund_amount)}</td>
-                          <td className={r.profit_amount > 0 ? 'text-green-600 font-semibold' : ''}>{formatCurrency(r.profit_amount)}</td>
-                          <td>{formatCurrency(r.tax_amount)}</td>
-                          <td className="font-semibold text-blue-700">{formatCurrency(r.final_settlement_amount)}</td>
-                        </tr>
+                    {/* the people */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                      <Tile
+                        testId="tile-participants"
+                        label="Participants"
+                        value={t.participants}
+                        hint={`${t.allotted} allotted · ${t.notAllotted} not allotted${t.participantOnly ? ' (incl. admin, participant only)' : ''}`}
+                      />
+                      <Tile
+                        testId="tile-contributed"
+                        label="Total contributed"
+                        value={money(t.contributed)}
+                        hint="Money put in by everyone"
+                      />
+                      <Tile
+                        testId="tile-investors"
+                        label="Investors get"
+                        value={money(t.investorGets)}
+                        tone="blue"
+                        hint="100% on own account, 80% through an account holder"
+                      />
+                      <Tile
+                        testId="tile-holders"
+                        label="Account holders get"
+                        value={money(t.holderGets)}
+                        tone="purple"
+                        hint="20% when they applied for another investor"
+                      />
+                    </div>
+                    <div className="space-y-2 pt-1">
+                      <p
+                        className={`text-xs ${report.reconciliation.ok ? 'text-emerald-700' : 'text-amber-700 font-medium'}`}
+                        data-testid="reconciliation"
+                      >
+                        {report.reconciliation.ok
+                          ? `✓ The profit shares below add up to ${formatCurrency(report.reconciliation.sharesTotal)}${report.reconciliation.difference ? ` (the distributable profit is ${formatCurrency(report.reconciliation.distributable)}; the ${formatCurrency(Math.abs(report.reconciliation.difference))} difference is rounding of each share).` : ', the distributable profit.'}`
+                          : ` The profit shares below add up to ${formatCurrency(report.reconciliation.sharesTotal)} but the distributable profit is ${formatCurrency(report.reconciliation.distributable)}.`}
+                      </p>
+                      {report.notes.map((n) => (
+                        <p
+                          key={n}
+                          className="p-3 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-800 text-xs"
+                        >
+                          {n}
+                        </p>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {report && (
+                <div
+                  className={`${ADMIN_CARD} overflow-hidden`}
+                  data-testid="report-table"
+                >
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs whitespace-nowrap">
+                      <thead>
+                        <tr className="bg-slate-50/50 border-b border-slate-200">
+                          <th className={`${TH} text-center w-12`}>#</th>
+                          <th className={TH}>Investor</th>
+                          <th className={TH}>Applied from</th>
+                          <th className={`${TH} text-right`}>Amount</th>
+                          <th className={`${TH} text-center`}>Allotted</th>
+                          <th className={`${TH} text-center`}>Lots allotted</th>
+                          <th className={`${TH} text-right`}>Refund</th>
+                          <th className={`${TH} text-right`}>Profit share</th>
+                          <th className={`${TH} text-right`}>Tax reserve</th>
+                          <th className={`${TH} text-right`}>
+                            Final settlement
+                          </th>
+                          <th className={`${TH} text-right`}>Investor gets</th>
+                          <th className={`${TH} text-right`}>
+                            Acct. holder gets
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                        {report.rows.map((r) => (
+                          <tr
+                            key={r.participationId}
+                            className="hover:bg-slate-50/70"
+                            data-testid={
+                              r.isAdmin ? 'report-row-admin' : 'report-row'
+                            }
+                          >
+                            <td className="py-3 px-4 text-center text-slate-400">
+                              {r.serial}
+                            </td>
+                            <td className="py-3 px-4">
+                              <Person
+                                name={r.investorName}
+                                username={r.investorUsername}
+                              />
+                              {r.isAdmin && (
+                                <span className="inline-flex items-center mt-0.5 px-1.5 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-800 rounded">
+                                  Participant only
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              {r.samePerson && !r.isAdmin ? (
+                                <span className="text-slate-400 italic">
+                                  same person
+                                </span>
+                              ) : (
+                                <Person
+                                  name={r.appliedFrom}
+                                  username={r.appliedFromUsername}
+                                />
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              {formatCurrency(r.amountContributed)}
+                            </td>
+                            <td className="py-3 px-4 text-center">
+                              {r.status === 'ALLOTTED' && (
+                                <span
+                                  className={`${PILL} bg-emerald-50 text-emerald-700 border-emerald-200`}
+                                >
+                                  Yes
+                                </span>
+                              )}
+                              {r.status === 'NOT_ALLOTTED' && (
+                                <span
+                                  className={`${PILL} bg-slate-100 text-slate-600 border-slate-200`}
+                                >
+                                  No
+                                </span>
+                              )}
+                              {r.status === 'NO_RESULT' && (
+                                <span
+                                  className={`${PILL} bg-amber-50 text-amber-700 border-amber-200/70`}
+                                >
+                                  No result
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-center font-medium">
+                              {r.lots}
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              {formatCurrency(r.refund)}
+                            </td>
+                            <td
+                              className={`py-3 px-4 text-right font-bold ${r.profitShare > 0 ? 'text-emerald-600' : r.profitShare < 0 ? 'text-rose-600' : 'text-slate-900'}`}
+                            >
+                              {formatCurrency(r.profitShare)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              {formatCurrency(r.taxReserve)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-bold text-slate-900">
+                              {formatCurrency(r.finalSettlement)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              {formatCurrency(r.investorGets)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-medium">
+                              {formatCurrency(r.holderGets)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-slate-50/80 border-t-2 border-slate-200 font-bold text-slate-900">
+                        <tr data-testid="report-totals">
+                          <td className="py-3.5 px-4" colSpan={3}>
+                            Total ({t.participants})
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.contributed)}
+                          </td>
+                          <td className="py-3.5 px-4 text-center">
+                            {t.allotted} Yes
+                          </td>
+                          <td className="py-3.5 px-4 text-center">{t.lots}</td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.refund)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right text-emerald-600">
+                            {formatCurrency(t.profitShares)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.taxReserve)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.finalSettlement)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.investorGets)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {formatCurrency(t.holderGets)}
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
                 </div>
               )}
             </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   )
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
 }

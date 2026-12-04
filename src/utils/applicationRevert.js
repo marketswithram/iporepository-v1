@@ -13,9 +13,11 @@ import { getIpoStatusLabel } from './formatters.js'
 
 /** Why the admin's Revert button is disabled, or '' when reverting is allowed. */
 export function getRevertBlockReason(ipoStatus) {
-    if (ipoStatus === 'COMPLETED') return 'Settlement is already published, so applications can no longer be edited or reverted.'
-    if (ipoStatus === 'CANCELLED') return 'This IPO is cancelled, so applications can no longer be edited or reverted.'
-    return ''
+  if (ipoStatus === 'COMPLETED')
+    return 'Settlement is already published, so applications can no longer be edited or reverted.'
+  if (ipoStatus === 'CANCELLED')
+    return 'This IPO is cancelled, so applications can no longer be edited or reverted.'
+  return ''
 }
 
 /**
@@ -23,18 +25,16 @@ export function getRevertBlockReason(ipoStatus) {
  * Editing follows the same rule as reverting (migration 016 enforces it): never once the IPO is Completed or Cancelled.
  */
 export function getEditBlockReason(ipoStatus) {
-    return getRevertBlockReason(ipoStatus)
+  return getRevertBlockReason(ipoStatus)
 }
 
 /** Warning for the admin's confirm box when the user will not be able to re-apply yet, else ''. */
 export function getReapplyWarning(ipoStatus) {
-    if (ipoStatus === 'OPEN') return ''
-    return `This IPO is ${getIpoStatusLabel(ipoStatus)}. The user can only apply again while it is Open, so set the status back to Open for them to re-apply.`
+  if (ipoStatus === 'OPEN') return ''
+  return `This IPO is ${getIpoStatusLabel(ipoStatus)}. The user can only apply again while it is Open, so set the status back to Open for them to re-apply.`
 }
 
 /** A user can cancel their own application only while the IPO is Open. */
 export function canUserCancel(ipoStatus) {
-    return ipoStatus === 'OPEN'
+  return ipoStatus === 'OPEN'
 }
-
-

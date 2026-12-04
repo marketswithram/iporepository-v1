@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
  * Type a name, @username or PAN; use the arrow keys + Enter or click to choose.
  * `value` is the chosen user object (or null); `users` is the full list to search.
  */
+
 const MAX_RESULTS = 50
 
 const initials = (name) =>
@@ -52,7 +53,6 @@ export default function UserPicker({
         setQuery('')
       }
     }
-
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [])
@@ -108,7 +108,6 @@ export default function UserPicker({
           {label}
           {required && <span className="text-red-500"> *</span>}
         </label>
-
         {shortcut && (
           <button
             type="button"
@@ -123,15 +122,12 @@ export default function UserPicker({
 
       {showChip ? (
         <div
-          className={`flex items-center gap-2.5 p-2.5 rounded-lg bg-indigo-50 border ${
-            error ? 'border-red-300' : 'border-indigo-200'
-          }`}
+          className={`flex items-center gap-2.5 p-2.5 rounded-lg bg-indigo-50 border ${error ? 'border-red-300' : 'border-indigo-200'}`}
           data-testid={`${id}-selected`}
         >
           <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
             {initials(value.full_name || value.username)}
           </div>
-
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-sm text-indigo-900 truncate">
               {value.full_name || value.username}
@@ -141,7 +137,6 @@ export default function UserPicker({
               {value.pan_number ? ` · PAN ${value.pan_number}` : ''}
             </p>
           </div>
-
           <button
             type="button"
             onClick={() => {
@@ -181,7 +176,6 @@ export default function UserPicker({
             onKeyDown={handleKeyDown}
             className={`input input-sm w-full ${error ? 'input-error' : ''}`}
           />
-
           {value && (
             <button
               type="button"
@@ -218,7 +212,6 @@ export default function UserPicker({
               ) : (
                 shown.map((u, i) => {
                   const blocked = !!unavailable?.has(u.id)
-
                   return (
                     <li
                       key={u.id}
@@ -231,16 +224,11 @@ export default function UserPicker({
                         if (!blocked) pick(u)
                       }}
                       onMouseEnter={() => setHighlight(i)}
-                      className={`flex items-center gap-3 px-4 py-2 ${
-                        blocked
-                          ? 'opacity-50 cursor-not-allowed'
-                          : 'cursor-pointer'
-                      } ${i === highlight && !blocked ? 'bg-indigo-50' : ''}`}
+                      className={`flex items-center gap-3 px-4 py-2 ${blocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${i === highlight && !blocked ? 'bg-indigo-50' : ''}`}
                     >
                       <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold shrink-0">
                         {initials(u.full_name || u.username)}
                       </div>
-
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-gray-900 truncate">
                           {u.full_name || u.username}
@@ -255,7 +243,6 @@ export default function UserPicker({
                           {u.pan_number ? ` · PAN ${u.pan_number}` : ''}
                         </p>
                       </div>
-
                       {blocked && unavailableLabel && (
                         <span className="shrink-0 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">
                           {unavailableLabel}
@@ -265,7 +252,6 @@ export default function UserPicker({
                   )
                 })
               )}
-
               {!loading && filtered.length > shown.length && (
                 <li className="py-2 px-4 text-xs text-gray-400 border-t border-gray-100">
                   Showing the first {MAX_RESULTS} of {filtered.length}. Type

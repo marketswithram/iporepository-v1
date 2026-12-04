@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext'
-<<<<<<< HEAD
 import { createIpoWithDetails } from '../../../services/ipoService'
 import { formatCurrency } from '../../../utils/formatters'
 import { safeParseIpoJson } from '../../../utils/ipoJsonParser'
@@ -15,13 +14,19 @@ import {
 import IpoPreview from '../../../components/ipo/IpoPreview'
 import MissingFieldsPanel from '../../../components/ipo/MissingFieldsPanel'
 import IpoPromptHelper from '../../../components/ipo/IpoPromptHelper'
-=======
-import { createIpo, createIpoWithDetails } from '../../../services/ipoService'
-import { formatCurrency } from '../../../utils/formatters'
-import { safeParseIpoJson } from '../../../utils/ipoJsonParser'
-import { validateIpoJson } from '../../../utils/ipoJsonValidator'
-import IpoPreview from '../../../components/ipo/IpoPreview'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
+import {
+  ADMIN_CARD,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_INPUT,
+} from '../../../utils/adminUi'
+
+const LABEL = 'block text-xs font-semibold text-slate-700 mb-1.5'
+const ERR_INPUT = '!border-red-400 focus:!ring-red-500 focus:!border-red-500'
+const ERR_MSG = 'text-xs text-red-600 mt-1.5'
+const HELP_MSG = 'text-[11px] text-slate-500 mt-1.5'
+const SPINNER =
+  'inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin'
 
 export default function CreateIpo() {
   const { profile } = useAuth()
@@ -30,7 +35,6 @@ export default function CreateIpo() {
   // Mode: 'manual' | 'import'
   const [mode, setMode] = useState('manual')
 
-<<<<<<< HEAD
   const [form, setForm] = useState({
     ipoName: '',
     ipoPrice: '',
@@ -39,9 +43,6 @@ export default function CreateIpo() {
     listingDate: '',
     status: 'OPEN',
   })
-=======
-  const [form, setForm] = useState({ ipoName: '', ipoPrice: '', startDate: '', endDate: '', status: 'OPEN' })
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -54,20 +55,15 @@ export default function CreateIpo() {
   const [previewData, setPreviewData] = useState(null)
   const [pasteSuccess, setPasteSuccess] = useState('')
 
-<<<<<<< HEAD
   // Missing-fields review: the fields the JSON did not contain (found when Preview is clicked), and the ones the admin ignored
   const [reviewItems, setReviewItems] = useState([])
   const [ignored, setIgnored] = useState(() => new Set())
 
-=======
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   const today = new Date().toISOString().split('T')[0]
 
   // Validate Manual Form
   const validateManual = () => {
     const e = {}
-<<<<<<< HEAD
-
     if (!form.ipoName.trim()) e.ipoName = 'IPO name is required'
     if (!form.ipoPrice) e.ipoPrice = 'IPO price is required'
     else if (isNaN(Number(form.ipoPrice)) || Number(form.ipoPrice) <= 0)
@@ -78,15 +74,6 @@ export default function CreateIpo() {
       e.endDate = 'End date must be on or after start date'
     if (form.listingDate && form.endDate && form.listingDate < form.endDate)
       e.listingDate = 'Listing date must be on or after the end date'
-
-=======
-    if (!form.ipoName.trim()) e.ipoName = 'IPO name is required'
-    if (!form.ipoPrice) e.ipoPrice = 'IPO price is required'
-    else if (isNaN(Number(form.ipoPrice)) || Number(form.ipoPrice) <= 0) e.ipoPrice = 'Price must be a positive number'
-    if (!form.startDate) e.startDate = 'Start date is required'
-    if (!form.endDate) e.endDate = 'End date is required'
-    else if (form.startDate && form.endDate < form.startDate) e.endDate = 'End date must be on or after start date'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     return e
   }
 
@@ -94,42 +81,25 @@ export default function CreateIpo() {
   const handleManualSubmit = async (e) => {
     e.preventDefault()
     setApiError('')
-<<<<<<< HEAD
-
     const errs = validateManual()
-
     if (Object.keys(errs).length) {
       setErrors(errs)
       return
     }
-
     setLoading(true)
-
     try {
       const ipo = await createIpoWithDetails({
-=======
-    const errs = validateManual()
-    if (Object.keys(errs).length) { setErrors(errs); return }
-    setLoading(true)
-    try {
-      const ipo = await createIpo({
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         ipoName: form.ipoName.trim(),
         ipoPrice: Number(form.ipoPrice),
         startDate: form.startDate,
         endDate: form.endDate,
         status: form.status,
         createdBy: profile.id,
-<<<<<<< HEAD
         // the listing date is what puts the IPO on the calendar a second time (on its listing day)
         details: form.listingDate
           ? { listing_date: form.listingDate, source: 'Manual entry' }
           : null,
       })
-
-=======
-      })
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       navigate(`/admin/ipos/${ipo.id}`)
     } catch (err) {
       setApiError(err?.message ?? 'Failed to create IPO.')
@@ -142,17 +112,9 @@ export default function CreateIpo() {
   const handlePasteClipboard = async () => {
     setParseError('')
     setPasteSuccess('')
-<<<<<<< HEAD
-
     try {
       if (navigator?.clipboard?.readText) {
         const text = await navigator.clipboard.readText()
-
-=======
-    try {
-      if (navigator?.clipboard?.readText) {
-        const text = await navigator.clipboard.readText()
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         if (text) {
           setJsonInput(text)
           setPasteSuccess('Pasted from clipboard!')
@@ -163,31 +125,20 @@ export default function CreateIpo() {
     } catch {
       // Permission denied or not supported; gracefully notify user
     }
-<<<<<<< HEAD
-
     setPasteSuccess(
       'Please use Ctrl+V or Cmd+V to paste directly into the box.',
     )
-=======
-    setPasteSuccess('Please use Ctrl+V or Cmd+V to paste directly into the box.')
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     setTimeout(() => setPasteSuccess(''), 4000)
   }
 
   // Handle JSON Clear Action
   const handleClearJson = () => {
-<<<<<<< HEAD
     if (jsonInput.trim() && !window.confirm('Clear all entered JSON text?'))
       return
-
-=======
-    if (jsonInput.trim() && !window.confirm('Clear all entered JSON text?')) return
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     setJsonInput('')
     setParseError('')
     setParseWarnings([])
     setPreviewData(null)
-<<<<<<< HEAD
     setReviewItems([])
     setIgnored(new Set())
   }
@@ -197,8 +148,6 @@ export default function CreateIpo() {
     setPreviewData(null)
     setReviewItems([])
     setIgnored(new Set())
-=======
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
   }
 
   // Parse & Preview JSON (Does NOT write to Supabase)
@@ -213,15 +162,8 @@ export default function CreateIpo() {
     }
 
     setIsValidating(true)
-<<<<<<< HEAD
-
     try {
       const parseRes = safeParseIpoJson(jsonInput)
-
-=======
-    try {
-      const parseRes = safeParseIpoJson(jsonInput)
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
       if (!parseRes.success) {
         setParseError(parseRes.error)
         setIsValidating(false)
@@ -229,23 +171,16 @@ export default function CreateIpo() {
       }
 
       const valRes = validateIpoJson(parseRes.data)
-<<<<<<< HEAD
       setParseWarnings([...(parseRes.notes || []), ...(valRes.warnings || [])])
 
       // Only an unusable input stops here. A missing name / date / price is shown in the review below
       // so that it can be filled in, instead of sending the admin back to the JSON.
       if (valRes.fatal) {
-=======
-      setParseWarnings(valRes.warnings || [])
-
-      if (!valRes.isValid) {
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         setParseError(valRes.errors.join(' | '))
         setIsValidating(false)
         return
       }
 
-<<<<<<< HEAD
       // Store normalized canonical representation in React state, and list what the JSON did not contain
       setReviewItems(findMissingFields(valRes.canonicalData))
       setIgnored(new Set())
@@ -255,18 +190,11 @@ export default function CreateIpo() {
         err?.message ||
           'An unexpected error occurred while analyzing the JSON.',
       )
-=======
-      // Store normalized canonical representation in React state
-      setPreviewData(valRes.canonicalData)
-    } catch (err) {
-      setParseError(err?.message || 'An unexpected error occurred while analyzing the JSON.')
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     } finally {
       setIsValidating(false)
     }
   }
 
-<<<<<<< HEAD
   // What still stops the IPO from being created: a date conflict, or missing fields that are neither filled in nor ignored
   const blockingIssues = previewData ? findBlockingIssues(previewData) : []
   const unresolved = previewData
@@ -281,12 +209,6 @@ export default function CreateIpo() {
   // Final confirmation to save the imported IPO to Supabase
   const handleConfirmImportCreate = async () => {
     if (!previewData || createBlockedReason) return
-
-=======
-  // Final confirmation to save the imported IPO to Supabase
-  const handleConfirmImportCreate = async () => {
-    if (!previewData) return
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     setApiError('')
     setLoading(true)
 
@@ -315,62 +237,57 @@ export default function CreateIpo() {
   }
 
   const setManualField = (field) => (e) => {
-<<<<<<< HEAD
     setForm((p) => ({ ...p, [field]: e.target.value }))
     setErrors((p) => ({ ...p, [field]: '' }))
-=======
-    setForm(p => ({ ...p, [field]: e.target.value }))
-    setErrors(p => ({ ...p, [field]: '' }))
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
     setApiError('')
   }
 
   return (
-    <div className="max-w-5xl mx-auto animate-fade-in space-y-6">
+    <div className="max-w-4xl mx-auto animate-fade-in space-y-6">
       {/* Header */}
       <div>
-<<<<<<< HEAD
         <Link
           to="/admin/ipos"
-          className="text-sm text-indigo-600 hover:underline"
+          className="group inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 transition mb-3"
         >
-          ← Back to IPOs
+          <span
+            className="group-hover:-translate-x-0.5 transition-transform duration-150"
+            aria-hidden="true"
+          >
+            ←
+          </span>
+          <span>Back to IPOs</span>
         </Link>
-        <h1 className="page-title mt-2">Create New IPO</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Create New IPO
+        </h1>
+        <p className="text-sm text-slate-500 mt-1">
           Choose between manual 4-field entry or importing the complete IPO
           details from JSON (made with ChatGPT, using the ready-made prompt).
-=======
-        <Link to="/admin/ipos" className="text-sm text-indigo-600 hover:underline">← Back to IPOs</Link>
-        <h1 className="page-title mt-2">Create New IPO</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          Choose between manual 4-field entry or importing a complete JSON prospectus from IPO Gyani.
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
         </p>
       </div>
 
       {apiError && (
-        <div className="alert-error">
-<<<<<<< HEAD
+        <div className="flex items-start gap-3 p-4 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
           <span> </span>
-=======
-          <span>⚠</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           <span>{apiError}</span>
         </div>
       )}
 
       {/* Mode Selection Tabs (Only show if not in preview mode) */}
       {!previewData && (
-        <div className="flex border-b border-gray-200 gap-4">
+        <div className="flex items-center gap-8 border-b border-slate-200 text-sm">
           <button
             type="button"
-<<<<<<< HEAD
             onClick={() => {
               setMode('manual')
               setApiError('')
             }}
-            className={`pb-3 font-semibold text-sm transition-colors border-b-2 ${mode === 'manual' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            className={`pb-2.5 -mb-px tracking-tight transition-all border-b-2 ${
+              mode === 'manual'
+                ? 'font-semibold text-emerald-600 border-emerald-600'
+                : 'font-medium text-slate-500 hover:text-slate-800 border-transparent'
+            }`}
           >
             Manual Entry
           </button>
@@ -380,379 +297,264 @@ export default function CreateIpo() {
               setMode('import')
               setApiError('')
             }}
-            className={`pb-3 font-semibold text-sm transition-colors border-b-2 flex items-center gap-1.5 ${mode === 'import' ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            className={`pb-2.5 -mb-px tracking-tight transition-all border-b-2 flex items-center gap-2 ${
+              mode === 'import'
+                ? 'font-semibold text-emerald-600 border-emerald-600'
+                : 'font-medium text-slate-500 hover:text-slate-800 border-transparent'
+            }`}
           >
-            <span> Import IPO JSON</span>
-            <span className="badge badge-purple text-[10px] px-1.5 py-0.2">
+            <span>Import IPO JSON</span>
+            <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
               New
             </span>
-=======
-            onClick={() => { setMode('manual'); setApiError('') }}
-            className={`pb-3 font-semibold text-sm transition-colors border-b-2 ${
-              mode === 'manual'
-                ? 'border-indigo-600 text-indigo-700'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            ✍ Manual Entry
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMode('import'); setApiError('') }}
-            className={`pb-3 font-semibold text-sm transition-colors border-b-2 flex items-center gap-1.5 ${
-              mode === 'import'
-                ? 'border-indigo-600 text-indigo-700'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-          >
-            <span>📄 Import IPO JSON</span>
-            <span className="badge badge-purple text-[10px] px-1.5 py-0.2">New</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           </button>
         </div>
       )}
 
       {/* 1. MANUAL ENTRY TAB */}
       {mode === 'manual' && !previewData && (
-        <div className="max-w-xl mx-auto">
-          <div className="card">
-            <div className="card-body">
-<<<<<<< HEAD
-              <form
-                onSubmit={handleManualSubmit}
-                noValidate
-                className="space-y-5"
-              >
-                <div>
-                  <label htmlFor="ipo-name" className="label label-required">
-                    IPO Name
-                  </label>
-=======
-              <form onSubmit={handleManualSubmit} noValidate className="space-y-5">
-                <div>
-                  <label htmlFor="ipo-name" className="label label-required">IPO Name</label>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                  <input
-                    id="ipo-name"
-                    type="text"
-                    value={form.ipoName}
-                    onChange={setManualField('ipoName')}
-                    className={`input ${errors.ipoName ? 'input-error' : ''}`}
-                    placeholder="e.g. BTA, ABC Corp"
-                    disabled={loading}
-                  />
-<<<<<<< HEAD
-                  {errors.ipoName && (
-                    <p className="error-msg">{errors.ipoName}</p>
-                  )}
-                </div>
+        <section>
+          <div className={`${ADMIN_CARD} p-6 sm:p-7`}>
+            <form
+              onSubmit={handleManualSubmit}
+              noValidate
+              className="space-y-5"
+            >
+              <div>
+                <label htmlFor="ipo-name" className={LABEL}>
+                  IPO Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="ipo-name"
+                  type="text"
+                  value={form.ipoName}
+                  onChange={setManualField('ipoName')}
+                  className={`${ADMIN_INPUT} ${errors.ipoName ? ERR_INPUT : ''}`}
+                  placeholder="e.g. BTA, ABC Corp"
+                  disabled={loading}
+                />
+                {errors.ipoName && <p className={ERR_MSG}>{errors.ipoName}</p>}
+              </div>
 
-                <div>
-                  <label htmlFor="ipo-price" className="label label-required">
-                    IPO Price (₹)
-                  </label>
-=======
-                  {errors.ipoName && <p className="error-msg">{errors.ipoName}</p>}
-                </div>
-
-                <div>
-                  <label htmlFor="ipo-price" className="label label-required">IPO Price (₹)</label>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                  <input
-                    id="ipo-price"
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    value={form.ipoPrice}
-                    onChange={setManualField('ipoPrice')}
-                    className={`input ${errors.ipoPrice ? 'input-error' : ''}`}
-                    placeholder="e.g. 14919"
-                    disabled={loading}
-                  />
-                  {errors.ipoPrice ? (
-                    <p className="error-msg">{errors.ipoPrice}</p>
-                  ) : (
-<<<<<<< HEAD
-                    form.ipoPrice &&
-                    Number(form.ipoPrice) > 0 && (
-                      <p className="helper-msg">
-                        = {formatCurrency(Number(form.ipoPrice))}
-                      </p>
-=======
-                    form.ipoPrice && Number(form.ipoPrice) > 0 && (
-                      <p className="helper-msg">= {formatCurrency(Number(form.ipoPrice))}</p>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                    )
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-<<<<<<< HEAD
-                    <label htmlFor="ipo-start" className="label label-required">
-                      Start Date
-                    </label>
-=======
-                    <label htmlFor="ipo-start" className="label label-required">Start Date</label>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                    <input
-                      id="ipo-start"
-                      type="date"
-                      min={today}
-                      value={form.startDate}
-                      onChange={setManualField('startDate')}
-                      className={`input ${errors.startDate ? 'input-error' : ''}`}
-                      disabled={loading}
-                    />
-<<<<<<< HEAD
-                    {errors.startDate && (
-                      <p className="error-msg">{errors.startDate}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="ipo-end" className="label label-required">
-                      End Date
-                    </label>
-=======
-                    {errors.startDate && <p className="error-msg">{errors.startDate}</p>}
-                  </div>
-                  <div>
-                    <label htmlFor="ipo-end" className="label label-required">End Date</label>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                    <input
-                      id="ipo-end"
-                      type="date"
-                      min={form.startDate || today}
-                      value={form.endDate}
-                      onChange={setManualField('endDate')}
-                      className={`input ${errors.endDate ? 'input-error' : ''}`}
-                      disabled={loading}
-                    />
-<<<<<<< HEAD
-                    {errors.endDate && (
-                      <p className="error-msg">{errors.endDate}</p>
-                    )}
-=======
-                    {errors.endDate && <p className="error-msg">{errors.endDate}</p>}
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                  </div>
-                </div>
-
-                <div>
-<<<<<<< HEAD
-                  <label htmlFor="ipo-listing" className="label">
-                    Listing Date{' '}
-                    <span className="font-normal text-gray-400">
-                      (optional)
-                    </span>
-                  </label>
-                  <input
-                    id="ipo-listing"
-                    type="date"
-                    min={form.endDate || form.startDate || today}
-                    value={form.listingDate}
-                    onChange={setManualField('listingDate')}
-                    className={`input ${errors.listingDate ? 'input-error' : ''}`}
-                    disabled={loading}
-                  />
-                  {errors.listingDate ? (
-                    <p className="error-msg">{errors.listingDate}</p>
-                  ) : (
-                    <p className="helper-msg">
-                      Shown on the IPO Calendar on this day, in a different
-                      colour from the bidding days.
+              <div>
+                <label htmlFor="ipo-price" className={LABEL}>
+                  IPO Price (₹) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="ipo-price"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={form.ipoPrice}
+                  onChange={setManualField('ipoPrice')}
+                  className={`${ADMIN_INPUT} ${errors.ipoPrice ? ERR_INPUT : ''}`}
+                  placeholder="e.g. 14919"
+                  disabled={loading}
+                />
+                {errors.ipoPrice ? (
+                  <p className={ERR_MSG}>{errors.ipoPrice}</p>
+                ) : (
+                  form.ipoPrice &&
+                  Number(form.ipoPrice) > 0 && (
+                    <p className={HELP_MSG}>
+                      = {formatCurrency(Number(form.ipoPrice))}
                     </p>
+                  )
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="ipo-start" className={LABEL}>
+                    Start Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="ipo-start"
+                    type="date"
+                    min={today}
+                    value={form.startDate}
+                    onChange={setManualField('startDate')}
+                    className={`${ADMIN_INPUT} ${errors.startDate ? ERR_INPUT : ''}`}
+                    disabled={loading}
+                  />
+                  {errors.startDate && (
+                    <p className={ERR_MSG}>{errors.startDate}</p>
                   )}
                 </div>
-
                 <div>
-=======
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                  <label className="label">Initial Status</label>
-                  <div className="flex gap-2 mt-1">
-                    <button
-                      type="button"
-<<<<<<< HEAD
-                      onClick={() => setForm((f) => ({ ...f, status: 'OPEN' }))}
-                      className={`flex-1 py-2 px-3 rounded-lg border-2 text-sm font-semibold transition-all ${form.status === 'OPEN' ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}
-                    >
-                      Publish Now (OPEN)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm((f) => ({ ...f, status: 'DRAFT' }))
-                      }
-                      className={`flex-1 py-2 px-3 rounded-lg border-2 text-sm font-semibold transition-all ${form.status === 'DRAFT' ? 'border-yellow-400 bg-yellow-50 text-yellow-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}
-                    >
-                      Save as Draft
-                    </button>
-                  </div>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {form.status === 'OPEN'
-                      ? 'IPO will be immediately visible to users.'
-                      : 'IPO will be hidden from users until published.'}
-=======
-                      onClick={() => setForm(f => ({ ...f, status: 'OPEN' }))}
-                      className={`flex-1 py-2 px-3 rounded-lg border-2 text-sm font-semibold transition-all ${
-                        form.status === 'OPEN'
-                          ? 'border-green-500 bg-green-50 text-green-700'
-                          : 'border-gray-200 text-gray-500 hover:border-gray-300'
-                      }`}
-                    >
-                      ✅ Publish Now (OPEN)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm(f => ({ ...f, status: 'DRAFT' }))}
-                      className={`flex-1 py-2 px-3 rounded-lg border-2 text-sm font-semibold transition-all ${
-                        form.status === 'DRAFT'
-                          ? 'border-yellow-400 bg-yellow-50 text-yellow-700'
-                          : 'border-gray-200 text-gray-500 hover:border-gray-300'
-                      }`}
-                    >
-                      📋 Save as Draft
-                    </button>
-                  </div>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {form.status === 'OPEN' ? 'IPO will be immediately visible to users.' : 'IPO will be hidden from users until published.'}
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                  </p>
-                </div>
-
-                <div className="flex gap-3">
-                  <button
-                    id="create-ipo-submit"
-                    type="submit"
+                  <label htmlFor="ipo-end" className={LABEL}>
+                    End Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="ipo-end"
+                    type="date"
+                    min={form.startDate || today}
+                    value={form.endDate}
+                    onChange={setManualField('endDate')}
+                    className={`${ADMIN_INPUT} ${errors.endDate ? ERR_INPUT : ''}`}
                     disabled={loading}
-                    className="btn bg-indigo-600 text-white hover:bg-indigo-700 flex-1 btn-lg"
-                  >
-<<<<<<< HEAD
-                    {loading ? (
-                      <>
-                        <span className="spinner" />
-                        Creating…
-                      </>
-                    ) : (
-                      'Create IPO'
-                    )}
-                  </button>
-                  <Link to="/admin/ipos" className="btn btn-secondary btn-lg">
-                    Cancel
-                  </Link>
-=======
-                    {loading ? <><span className="spinner" />Creating…</> : 'Create IPO'}
-                  </button>
-                  <Link to="/admin/ipos" className="btn btn-secondary btn-lg">Cancel</Link>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
+                  />
+                  {errors.endDate && (
+                    <p className={ERR_MSG}>{errors.endDate}</p>
+                  )}
                 </div>
-              </form>
-            </div>
+              </div>
+
+              <div>
+                <label htmlFor="ipo-listing" className={LABEL}>
+                  Listing Date{' '}
+                  <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <input
+                  id="ipo-listing"
+                  type="date"
+                  min={form.endDate || form.startDate || today}
+                  value={form.listingDate}
+                  onChange={setManualField('listingDate')}
+                  className={`${ADMIN_INPUT} ${errors.listingDate ? ERR_INPUT : ''}`}
+                  disabled={loading}
+                />
+                {errors.listingDate ? (
+                  <p className={ERR_MSG}>{errors.listingDate}</p>
+                ) : (
+                  <p className={HELP_MSG}>
+                    Shown on the IPO Calendar on this day, in a different colour
+                    from the bidding days.
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-1">
+                <label className={`${LABEL} !mb-2`}>Initial Status</label>
+                <div
+                  className="grid grid-cols-2 gap-3"
+                  data-purpose="status-selector"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, status: 'OPEN' }))}
+                    className={`px-4 py-2.5 text-sm rounded-lg border-2 flex items-center justify-center gap-1.5 transition-all ${
+                      form.status === 'OPEN'
+                        ? 'border-emerald-600 bg-emerald-50/60 text-emerald-700 font-semibold'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium'
+                    }`}
+                  >
+                    Publish Now (OPEN)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, status: 'DRAFT' }))}
+                    className={`px-4 py-2.5 text-sm rounded-lg border-2 flex items-center justify-center gap-1.5 transition-all ${
+                      form.status === 'DRAFT'
+                        ? 'border-emerald-600 bg-emerald-50/60 text-emerald-700 font-semibold'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium'
+                    }`}
+                  >
+                    Save as Draft
+                  </button>
+                </div>
+                <p className={HELP_MSG}>
+                  {form.status === 'OPEN'
+                    ? 'IPO will be immediately visible to users.'
+                    : 'IPO will be hidden from users until published.'}
+                </p>
+              </div>
+
+              <div className="pt-4 flex items-center gap-3">
+                <button
+                  id="create-ipo-submit"
+                  type="submit"
+                  disabled={loading}
+                  className={`${ADMIN_BTN_PRIMARY} flex-1`}
+                >
+                  {loading ? (
+                    <>
+                      <span className={SPINNER} />
+                      Creating…
+                    </>
+                  ) : (
+                    'Create IPO'
+                  )}
+                </button>
+                <Link to="/admin/ipos" className={ADMIN_BTN_SECONDARY}>
+                  Cancel
+                </Link>
+              </div>
+            </form>
           </div>
-        </div>
+        </section>
       )}
 
       {/* 2. IMPORT JSON TAB (INPUT STAGE) */}
       {mode === 'import' && !previewData && (
-        <div className="card">
-          <div className="card-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <section className={`${ADMIN_CARD} p-6 sm:p-7 space-y-6`}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
             <div>
-<<<<<<< HEAD
-              <h3 className="section-title text-base">Import IPO JSON</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h3 className="text-base font-bold text-slate-900">
+                Import IPO JSON
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Get the JSON from ChatGPT with the ready-made prompt (Step 1),
                 then paste it (Step 2).
-=======
-              <h3 className="section-title text-base">Paste IPO Gyani JSON</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Paste the full JSON object including <code>ipo_details</code>, <code>ipo_dates</code>, <code>gmp</code>, <code>subscription</code>, etc.
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </p>
             </div>
             <div className="flex gap-2 items-center">
               <button
                 type="button"
                 onClick={handlePasteClipboard}
-                className="btn btn-secondary btn-sm"
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
               >
-<<<<<<< HEAD
                 Paste JSON
-=======
-                📋 Paste JSON
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </button>
               <button
                 type="button"
                 onClick={handleClearJson}
                 disabled={!jsonInput}
-                className="btn btn-secondary btn-sm text-red-600 hover:text-red-700"
+                className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 border border-slate-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-<<<<<<< HEAD
                 Clear
-=======
-                🗑 Clear
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
               </button>
             </div>
           </div>
 
-          <div className="card-body space-y-4">
-<<<<<<< HEAD
+          <div className="space-y-5">
             <IpoPromptHelper />
 
             {pasteSuccess && (
-              <div className="alert-info text-xs py-2">
+              <div className="flex items-start gap-3 px-4 py-2 rounded-xl text-xs bg-emerald-50/60 text-emerald-900 border border-emerald-200/80">
                 <span> </span>
-=======
-            {pasteSuccess && (
-              <div className="alert-info text-xs py-2">
-                <span>ℹ</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 <span>{pasteSuccess}</span>
               </div>
             )}
 
             {parseError && (
-              <div className="alert-error">
-<<<<<<< HEAD
+              <div className="flex items-start gap-3 p-4 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
                 <span> </span>
-=======
-                <span>⚠</span>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 <span className="text-xs font-mono">{parseError}</span>
               </div>
             )}
 
-            <div>
-<<<<<<< HEAD
+            <div className="space-y-2">
               <label
                 htmlFor="json-textarea"
-                className="label flex justify-between items-center"
+                className="flex flex-wrap justify-between items-center gap-1 text-xs font-semibold text-slate-800"
               >
                 <span>
                   Step 2 — Paste the JSON here{' '}
-                  <span className="font-normal text-gray-400">
+                  <span className="font-normal text-slate-500">
                     (the whole ChatGPT answer is fine, including the ``` marks)
                   </span>
                 </span>
-                <span className="text-xs text-gray-400 font-normal">
+                <span className="text-[11px] text-slate-400 font-mono font-normal">
                   {jsonInput.length
                     ? `${jsonInput.length} characters`
                     : 'Double-quotes required'}
-=======
-              <label htmlFor="json-textarea" className="label flex justify-between items-center">
-                <span>JSON Payload</span>
-                <span className="text-xs text-gray-400 font-normal">
-                  {jsonInput.length ? `${jsonInput.length} characters` : 'Double-quotes required'}
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
                 </span>
               </label>
               <textarea
                 id="json-textarea"
                 rows={16}
                 value={jsonInput}
-<<<<<<< HEAD
                 onChange={(e) => {
                   setJsonInput(e.target.value)
                   setParseError('')
@@ -768,67 +570,86 @@ export default function CreateIpo() {
     "close_date": "2026-10-24"
   }
 }'
-=======
-                onChange={e => { setJsonInput(e.target.value); setParseError('') }}
-                placeholder='{\n  "ipo_details": {\n    "ipo_name": "Sample IPO",\n    "maximum_price": 150,\n    "lot_size": 100\n  },\n  "ipo_dates": {\n    "opening_date": "2026-10-20",\n    "closing_date": "2026-10-24"\n  }\n}'
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-                className="w-full font-mono text-xs p-3.5 bg-gray-900 text-gray-100 rounded-xl border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500"
+                className="w-full font-mono text-xs p-4 bg-[#0d1321] text-emerald-400 leading-relaxed rounded-xl border border-slate-800 shadow-inner resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder-slate-500"
                 spellCheck="false"
               />
             </div>
 
-            <div className="alert-info text-xs">
-<<<<<<< HEAD
-              <span> </span>
-              <span>
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+              <svg
+                className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                />
+              </svg>
+              <p className="text-xs text-emerald-900 leading-relaxed">
                 Clicking <strong>Preview IPO</strong> will parse and validate
                 the JSON in your browser without saving anything to the
                 database. You will see the page exactly as it will look, plus a
                 list of every field the JSON did not contain, which you can fill
                 in, ignore, or fix by pasting a better JSON.
-=======
-              <span>ℹ</span>
-              <span>
-                Clicking <strong>Preview IPO</strong> will parse and validate the JSON in your browser without saving anything to the database. You will see every detail and can edit it before creating.
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
-              </span>
+              </p>
             </div>
 
-            <div className="flex gap-3 pt-2">
+            <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={handlePreviewJson}
                 disabled={isValidating || !jsonInput.trim()}
-                className="btn bg-indigo-600 text-white hover:bg-indigo-700 flex-1 btn-lg shadow-sm"
+                className={`${ADMIN_BTN_PRIMARY} flex-1`}
               >
-<<<<<<< HEAD
                 {isValidating ? (
                   <>
-                    <span className="spinner" />
+                    <span className={SPINNER} />
                     Validating…
                   </>
                 ) : (
-                  ' Preview IPO'
+                  <>
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                      />
+                      <path
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                    Preview IPO
+                  </>
                 )}
               </button>
-              <Link to="/admin/ipos" className="btn btn-secondary btn-lg">
+              <Link to="/admin/ipos" className={ADMIN_BTN_SECONDARY}>
                 Cancel
               </Link>
-=======
-                {isValidating ? <><span className="spinner" />Validating…</> : '🔍 Preview IPO'}
-              </button>
-              <Link to="/admin/ipos" className="btn btn-secondary btn-lg">Cancel</Link>
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       {/* 3. IMPORT JSON PREVIEW STAGE */}
       {previewData && (
         <div className="space-y-4">
           {parseWarnings.length > 0 && (
-            <div className="alert-warning text-xs space-y-1">
+            <div className="p-4 rounded-xl text-xs space-y-1 bg-amber-50 text-amber-800 border border-amber-200">
               <p className="font-semibold">Import Warnings & Notes:</p>
               <ul className="list-disc list-inside space-y-0.5">
                 {parseWarnings.map((w, idx) => (
@@ -838,7 +659,6 @@ export default function CreateIpo() {
             </div>
           )}
 
-<<<<<<< HEAD
           <MissingFieldsPanel
             items={reviewItems}
             canonical={previewData}
@@ -851,10 +671,8 @@ export default function CreateIpo() {
             onToggleIgnore={(id, on) =>
               setIgnored((prev) => {
                 const next = new Set(prev)
-
                 if (on) next.add(id)
                 else next.delete(id)
-
                 return next
               })
             }
@@ -868,22 +686,14 @@ export default function CreateIpo() {
             onBack={handleBackToEditor}
           />
 
-=======
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           <IpoPreview
             canonicalData={previewData}
             onUpdateCanonical={setPreviewData}
             onConfirmCreate={handleConfirmImportCreate}
-<<<<<<< HEAD
             onBackToEditor={handleBackToEditor}
             creating={loading}
             apiError={apiError}
             createBlockedReason={createBlockedReason}
-=======
-            onBackToEditor={() => setPreviewData(null)}
-            creating={loading}
-            apiError={apiError}
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
           />
         </div>
       )}

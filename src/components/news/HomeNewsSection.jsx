@@ -2,15 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getLatestNews } from '../../services/ipoService'
 import NewsItem from './NewsItem'
-
 const HOME_NEWS_COUNT = 6
-
 /** "IPO News" block of the Home page: the newest published news, with a link to the full page. */
 export default function HomeNewsSection() {
   const [news, setNews] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-
   useEffect(() => {
     let isMounted = true
     getLatestNews(HOME_NEWS_COUNT)
@@ -29,7 +26,6 @@ export default function HomeNewsSection() {
       isMounted = false
     }
   }, [])
-
   return (
     <section
       id="news"
@@ -57,7 +53,6 @@ export default function HomeNewsSection() {
             <span>→</span>
           </Link>
         </div>
-
         {loading ? (
           <div className="flex justify-center py-12">
             <span className="spinner w-8 h-8 text-emerald-600" />

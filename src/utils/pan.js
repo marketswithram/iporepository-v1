@@ -9,20 +9,12 @@ export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/
 
 /** Trim + upper-case a user-entered PAN. */
 export function normalizePan(value) {
-<<<<<<< HEAD
-    return String(value ?? '').trim().toUpperCase()
-=======
-  return String(value ?? '').trim().toUpperCase()
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
+  return String(value ?? '')
+    .trim()
+    .toUpperCase()
 }
 
 /** True when the value (after normalising) is a well-formed PAN. */
 export function isValidPan(value) {
-<<<<<<< HEAD
-    return PAN_REGEX.test(normalizePan(value))
-}
-
-=======
   return PAN_REGEX.test(normalizePan(value))
 }
->>>>>>> 45f09253dec763d2924bb8b266a30620c25531d4
