@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getPublicIpos } from '../../services/ipoService'
 import { formatCurrency, formatDate } from '../../utils/formatters'
+import { buildLoginRedirectPath } from '../../utils/authRedirect'
 
 export default function PublicIpos() {
   const [ipos, setIpos] = useState([])
@@ -91,7 +92,10 @@ export default function PublicIpos() {
               <Link to={`/ipos/${ipo.id}`} className="btn btn-secondary flex-1">
                 View Details
               </Link>
-              <Link to="/login" className="btn btn-primary flex-1">
+              <Link
+                to={buildLoginRedirectPath(`/user/apply/${ipo.id}`)}
+                className="btn btn-primary flex-1"
+              >
                 Log In to Apply
               </Link>
             </div>

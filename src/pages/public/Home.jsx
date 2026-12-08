@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useState, useMemo } from 'react'
 import { getAllPublicIpos } from '../../services/ipoService'
 import { useAuth } from '../../context/AuthContext'
+import { buildLoginRedirectPath } from '../../utils/authRedirect'
 import {
   formatCurrency,
   formatDate,
@@ -588,7 +589,9 @@ export default function Home() {
                       {isOpen ? (
                         <Link
                           to={
-                            isAuthenticated ? `/user/apply/${ipo.id}` : '/login'
+                            isAuthenticated
+                              ? `/user/apply/${ipo.id}`
+                              : buildLoginRedirectPath(`/user/apply/${ipo.id}`)
                           }
                           className="w-full py-2 px-3 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center justify-center gap-1 shadow-sm"
                         >

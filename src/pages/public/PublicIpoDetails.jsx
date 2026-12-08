@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getIpoWithDetails } from '../../services/ipoService'
 import { formatDate, getIpoStatusLabel } from '../../utils/formatters'
 import { buildDisplayModel } from '../../utils/ipoDisplay'
+import { buildLoginRedirectPath } from '../../utils/authRedirect'
 import {
   KeyMetricCards,
   IpoTabBar,
@@ -103,7 +104,7 @@ export default function PublicIpoDetails() {
   })
   const applyTo = isAuthenticated
     ? `/user/apply/${ipo.id}`
-    : `/login?redirect=/ipos/${ipo.id}`
+    : buildLoginRedirectPath(isOpen ? `/user/apply/${ipo.id}` : `/ipos/${ipo.id}`)
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6 animate-fade-in">

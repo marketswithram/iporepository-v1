@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { resolveRedirectTarget } from '../utils/authRedirect'
 
 function LoadingScreen() {
   return (
@@ -36,12 +37,20 @@ export function AdminRoute({ children }) {
 
 export function PublicOnlyRoute({ children }) {
   const { loading, isAuthenticated, isAdmin, profile } = useAuth()
+  const location = useLocation()
   if (loading) return <LoadingScreen />
   if (isAuthenticated) {
-    if (isAdmin) return <Navigate to="/admin/dashboard" replace />
+    const target = resolveRedirectTarget(location)
+    if (isAdmin) {
+      const adminTarget =
+        target && !target.startsWith('/user') ? target : '/admin/dashboard'
+      return <Navigate to={adminTarget} replace />
+    }
     if (profile && profile.is_approved === false)
       return <Navigate to="/pending-approval" replace />
-    return <Navigate to="/user/dashboard" replace />
+    const userTarget =
+      target && !target.startsWith('/admin') ? target : '/user/dashboard'
+    return <Navigate to={userTarget} replace />
   }
   return children
 }

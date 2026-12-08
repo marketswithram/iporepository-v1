@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { LogoMark } from '../../components/brand/Brand'
+import { resolveRedirectTarget } from '../../utils/authRedirect'
 
 const FIELD =
   'w-full px-3.5 py-2.5 text-slate-900 border rounded-lg text-sm placeholder-slate-400 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors disabled:bg-slate-50 disabled:text-slate-500'
@@ -47,8 +48,11 @@ export default function Login() {
         )
         return
       }
-      const from = location.state?.from?.pathname
-      navigate(from || '/user/dashboard', { replace: true })
+      const target = resolveRedirectTarget(location)
+      navigate(
+        target && !target.startsWith('/admin') ? target : '/user/dashboard',
+        { replace: true },
+      )
     } catch {
       setApiError('Unexpected error. Please try again.')
     } finally {
