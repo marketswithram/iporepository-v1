@@ -104,7 +104,7 @@ export function listText(v, fallback = DASH) {
 /** Only http(s) links are made clickable (the text comes from pasted JSON). */
 export function safeHref(url) {
   const s = typeof url === 'string' ? url.trim() : ''
-  return /^https?:\/\/ /i.test(s) ? s : null
+  return /^https?:\/\/\S+$/i.test(s) ? s : null
 }
 
 /** "Fresh issue", "Fresh issue + 25% OFS", "100% offer for sale" or a dash. */
