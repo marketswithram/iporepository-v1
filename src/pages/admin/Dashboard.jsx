@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
+import StatCard from '../../components/admin/StatCard'
 import { Link } from 'react-router-dom'
-import {
-  getAdminDashboardStats,
-  getRecentIpos,
-} from '../../services/ipoService'
+import { getRecentIpos } from '../../services/ipoService'
+import { useAdminReport } from '../../hooks/useAdminReport'
+import { AdminReportControls } from '../../components/admin/AdminReportControls'
 import {
   formatCurrency,
   formatDate,
@@ -15,42 +15,70 @@ import {
   ADMIN_TH,
   ADMIN_BTN_PRIMARY,
 } from '../../utils/adminUi'
-function StatCard({ label, value, color = 'text-slate-900', sub }) {
+
+function ProfitInfo() {
+  const [visible, setVisible] = useState(false)
   return (
-    <div className={`${ADMIN_CARD} p-5 hover:shadow transition-shadow`}>
-      <p className="text-xs font-semibold text-slate-500 tracking-wide uppercase">
-        {label}
-      </p>
-      <p
-        className={`text-3xl md:text-4xl font-extrabold mt-3 tracking-tight ${color}`}
+    <div
+      className="relative -mr-1.5 ml-auto"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') setVisible(true)
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') setVisible(false)
+      }}
+    >
+      <button
+        type="button"
+        aria-label="How distributable profit is calculated"
+        aria-describedby="profit-info"
+        className="grid size-7 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-emerald-600"
+        onFocus={(e) => {
+          if (e.target.matches(':focus-visible')) setVisible(true)
+        }}
+        onClick={(e) => setVisible(e.detail === 0 || !visible)}
+        onBlur={() => setVisible(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setVisible(false)
+        }}
       >
-        {value}
-      </p>
-      {sub && <p className="text-xs text-slate-400 mt-2 font-medium">{sub}</p>}
+        <svg
+          viewBox="0 0 24 24"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-9v.25" />
+        </svg>
+      </button>
+      <span
+        id="profit-info"
+        role="tooltip"
+        hidden={!visible}
+        className="absolute right-0 bottom-full z-20 w-60 max-w-[80vw] rounded-lg bg-slate-900 px-3 py-2 text-xs leading-5 text-white shadow-lg"
+      >
+        Profit available for distribution after deducting selling charges and
+        the tax reserve.
+      </span>
     </div>
   )
 }
+
 export default function AdminDashboard() {
-  const [stats, setStats] = useState(null)
+  const model = useAdminReport('dashboard')
+  const stats = model.report?.current
+  const summary = model.report?.summary
   const [recent, setRecent] = useState([])
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
-    Promise.all([getAdminDashboardStats(), getRecentIpos(8)])
-      .then(([s, r]) => {
-        setStats(s)
-        setRecent(r)
-      })
-      .catch(() => setError('Failed to load dashboard stats.'))
-      .finally(() => setLoading(false))
+    getRecentIpos(8)
+      .then(setRecent)
+      .catch(() => setError('Failed to load recent IPOs.'))
   }, [])
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
   return (
     <div className="space-y-6 animate-fade-in">
       <section
@@ -89,28 +117,58 @@ export default function AdminDashboard() {
           <span>{error}</span>
         </div>
       )}
-      <section
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
-        data-purpose="kpi-metrics-grid"
-      >
-        <StatCard label="Total Users" value={stats?.total_users ?? 0} />
-        <StatCard
-          label="Active IPOs"
-          value={stats?.active_ipos ?? 0}
-          color="text-emerald-600"
-        />
-        <StatCard
-          label="Completed IPOs"
-          value={stats?.completed_ipos ?? 0}
-          color="text-purple-700"
-        />
-        <StatCard
-          label="Total Group Profit"
-          value={formatCurrency(stats?.total_group_profit ?? 0)}
-          color="text-emerald-600"
-          sub="From all completed IPOs"
-        />
-      </section>
+      <AdminReportControls model={model} />
+      {summary && (
+        <section
+          aria-label="IPO summary"
+          className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          data-purpose="kpi-metrics-grid"
+        >
+          <StatCard
+            label="Total users"
+            value={stats.users}
+            sub="All periods"
+            tint="bg-blue-50 text-blue-600"
+            icon="M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7.5a4 4 0 0 1 0 7.5m4 10v-2a4 4 0 0 0-3-3.87"
+          />
+          <StatCard
+            to="/admin/ipos"
+            label="Open IPOs"
+            value={stats.active}
+            sub={`${stats.pending} closed or processing`}
+            tint="bg-teal-50 text-teal-700"
+            icon="M3 7h18v13H3zM8 7V4h8v3M3 12a23 23 0 0 0 18 0M12 12v3"
+          />
+          <StatCard
+            to={model.missing ? '/admin/reports?missing=1' : '/admin/reports'}
+            label="Completed IPOs"
+            value={model.total}
+            sub={
+              summary.incomplete
+                ? `${summary.settled} settled · ${summary.incomplete} to review`
+                : `${summary.settled} settled · ${summary.empty} with no bids`
+            }
+            tint="bg-violet-50 text-violet-600"
+            icon="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6"
+          />
+          <StatCard
+            label="Distributable profit"
+            value={formatCurrency(summary.distributable)}
+            sub={`${summary.settled} of ${model.total} ${model.total === 1 ? 'IPO' : 'IPOs'} settled`}
+            color={
+              summary.distributable < 0 ? 'text-rose-700' : 'text-emerald-700'
+            }
+            tint={
+              summary.distributable < 0
+                ? 'bg-rose-50 text-rose-700'
+                : 'bg-emerald-50 text-emerald-700'
+            }
+            icon="M6 4h12M6 9h12M7 4h3a5 5 0 1 1 0 10H7l8 7"
+          >
+            <ProfitInfo />
+          </StatCard>
+        </section>
+      )}
       <section
         className="grid grid-cols-1 md:grid-cols-3 gap-5"
         data-purpose="quick-action-shortcuts"
@@ -151,7 +209,9 @@ export default function AdminDashboard() {
         data-purpose="recent-ipos-container"
       >
         <div className="px-6 py-4 flex items-center justify-between border-b border-slate-100">
-          <h2 className="text-base font-bold text-slate-900">Recent IPOs</h2>
+          <h2 className="text-base font-bold text-slate-900">
+            Recent IPOs · All periods
+          </h2>
           <Link
             to="/admin/ipos"
             className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 transition-colors"
@@ -161,9 +221,7 @@ export default function AdminDashboard() {
         </div>
         {recent.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-xl">
-              {' '}
-            </div>
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-xl" />
             <p className="text-sm font-semibold text-slate-600">
               No IPOs created yet
             </p>

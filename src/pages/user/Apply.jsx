@@ -9,7 +9,13 @@ import {
   cancelMyParticipation,
   getMyParticipation,
 } from '../../services/ipoService'
-import { formatCurrency, formatDateTime } from '../../utils/formatters'
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from '../../utils/formatters'
+import { isUpcomingIpo } from '../../utils/ipoPhase'
+import { canInvest } from '../../services/depositService'
 
 export default function Apply() {
   const { ipoId } = useParams()
@@ -23,15 +29,13 @@ export default function Apply() {
   const [error, setError] = useState('')
   const [appNoErr, setAppNoErr] = useState('')
   const [alreadyApplied, setAlreadyApplied] = useState(false)
-  const [success, setSuccess] = useState(false)
+  const [success, setSuccess] = useState(false) // Cancel & re-apply
 
-  // Cancel & re-apply
   const [myApp, setMyApp] = useState(null) // the user's existing application (details card)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState('') // Investor selection (for ACCOUNT_HOLDER type)
 
-  // Investor selection (for ACCOUNT_HOLDER type)
   const [allUsers, setAllUsers] = useState([])
   const [investorSearch, setInvestorSearch] = useState('')
   const [selectedInvestor, setSelectedInvestor] = useState(null)
@@ -39,6 +43,28 @@ export default function Apply() {
   const [investorErr, setInvestorErr] = useState('')
   const [usersLoading, setUsersLoading] = useState(false)
   const dropRef = useRef(null)
+  const investorId = type === 'INVESTOR' ? profile?.id : selectedInvestor?.id
+  const [check, setCheck] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const eligibility =
+    investorId && check?.id === investorId && check.attempt === attempt
+      ? check
+      : null
+
+  useEffect(() => {
+    if (!investorId) return
+    let active = true
+    canInvest(investorId)
+      .then((allowed) => {
+        if (active) setCheck({ id: investorId, attempt, allowed })
+      })
+      .catch(() => {
+        if (active) setCheck({ id: investorId, attempt, error: true })
+      })
+    return () => {
+      active = false
+    }
+  }, [investorId, attempt])
 
   useEffect(() => {
     const load = async () => {
@@ -49,8 +75,14 @@ export default function Apply() {
           setError('This IPO is not available or has been closed.')
           return
         }
-        setIpo(found)
         const exists = await checkExistingParticipation(ipoId)
+        if (!exists && isUpcomingIpo(found)) {
+          setError(
+            `Applications for ${found.ipo_name} open on ${formatDate(found.start_date)}. Please come back then.`,
+          )
+          return
+        }
+        setIpo(found)
         setAlreadyApplied(exists)
         if (exists) setMyApp(await getMyParticipation(ipoId).catch(() => null))
       } catch {
@@ -60,9 +92,8 @@ export default function Apply() {
       }
     }
     load()
-  }, [ipoId])
+  }, [ipoId]) // Load users when Account Holder type is selected
 
-  // Load users when Account Holder type is selected
   useEffect(() => {
     if (type === 'ACCOUNT_HOLDER' && allUsers.length === 0) {
       setUsersLoading(true)
@@ -71,9 +102,8 @@ export default function Apply() {
         .catch(() => setError('Failed to load users list.'))
         .finally(() => setUsersLoading(false))
     }
-  }, [type, allUsers.length, profile?.id])
+  }, [type, allUsers.length, profile?.id]) // Close dropdown on outside click
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e) => {
       if (dropRef.current && !dropRef.current.contains(e.target)) {
@@ -89,11 +119,10 @@ export default function Apply() {
       investorSearch.trim() === '' ||
       u.full_name.toLowerCase().includes(investorSearch.toLowerCase()) ||
       u.username.toLowerCase().includes(investorSearch.toLowerCase()),
-  )
-
-  // The signed-in user's own PAN (from My Profile) is their application number for BOTH
+  ) // The signed-in user's own PAN (from My Profile) is their application number for BOTH
   // Investor and Account Holder applications, and is read-only here — it can only be changed
   // in My Profile. Only users with no PAN on their profile type an application number.
+
   const profilePan = profile?.pan_number ?? ''
   const appNoValue = profilePan || appNo
 
@@ -121,6 +150,7 @@ export default function Apply() {
       setInvestorErr('Please select the actual investor from the list.')
       return
     }
+    if (!eligibility?.allowed || submitting) return
     const err = validateAppNo(appNoValue)
     if (err) {
       setAppNoErr(err)
@@ -144,9 +174,8 @@ export default function Apply() {
     } finally {
       setSubmitting(false)
     }
-  }
+  } // Cancel the user's application, then show an empty form so they can apply again straight away
 
-  // Cancel the user's application, then show an empty form so they can apply again straight away
   const handleCancelApplication = async () => {
     setCancelling(true)
     setError('')
@@ -168,8 +197,7 @@ export default function Apply() {
       setError(
         err?.message ?? 'Could not cancel your application. Please try again.',
       )
-      setConfirmCancel(false)
-      // The application may already be gone (for example the admin reverted it): show the real state
+      setConfirmCancel(false) // The application may already be gone (for example the admin reverted it): show the real state
       try {
         const stillApplied = await checkExistingParticipation(ipoId)
         setAlreadyApplied(stillApplied)
@@ -180,9 +208,8 @@ export default function Apply() {
     } finally {
       setCancelling(false)
     }
-  }
+  } // "Cancel application" button with an inline confirmation (success screen and already-applied view)
 
-  // "Cancel application" button with an inline confirmation (success screen and already-applied view)
   const cancelPanel = confirmCancel ? (
     <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3 text-left">
       <p className="text-sm text-red-900">
@@ -198,8 +225,7 @@ export default function Apply() {
         >
           {cancelling ? (
             <>
-              <span className="spinner !w-3.5 !h-3.5" />
-              Cancelling…
+              <span className="spinner !w-3.5 !h-3.5" /> Cancelling…
             </>
           ) : (
             'Yes, cancel application'
@@ -240,10 +266,9 @@ export default function Apply() {
         </div>
       </div>
     </div>
-  )
-
-  // Application number field, shared by Investor and Account Holder applications.
+  ) // Application number field, shared by Investor and Account Holder applications.
   // Read-only (the profile PAN) when the user has a PAN, otherwise a mandatory text input.
+
   const appNumberField = (id) => (
     <div className="animate-fade-in">
       <label
@@ -433,7 +458,6 @@ export default function Apply() {
         </Link>
         <h1 className="page-title mt-2">Apply for IPO</h1>
       </div>
-
       {notice && (
         <div className="alert-success mb-6">
           <span>✓</span>
@@ -446,7 +470,6 @@ export default function Apply() {
           <span>{error}</span>
         </div>
       )}
-
       <div className="card">
         {ipoHeader}
         <div className="card-body space-y-5">
@@ -470,7 +493,6 @@ export default function Apply() {
               />
             </div>
           </div>
-
           <div>
             <label className="label">IPO Price</label>
             <input
@@ -480,7 +502,6 @@ export default function Apply() {
               className="input bg-gray-50 cursor-not-allowed font-semibold text-blue-700"
             />
           </div>
-
           <div>
             <label className="label label-required">Participation Type</label>
             <div className="grid grid-cols-2 gap-3 mt-1">
@@ -627,7 +648,6 @@ export default function Apply() {
                   )}
                 </div>
               )}
-
               {investorErr && <p className="error-msg">{investorErr}</p>}
 
               {/* Account holder's own application number (their profile PAN) */}
@@ -646,17 +666,42 @@ export default function Apply() {
             </div>
           )}
 
+          {investorId && !eligibility?.allowed && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+            >
+              {!eligibility ? (
+                'Checking investor eligibility…'
+              ) : (
+                <>
+                  {eligibility.error
+                    ? 'Could not check eligibility.'
+                    : type === 'INVESTOR'
+                      ? 'Your refundable deposit balance is zero. Contact the admin to record a payment before investing.'
+                      : 'The selected investor is currently ineligible. Please contact the admin.'}
+                  <button
+                    type="button"
+                    className="ml-2 font-semibold underline"
+                    onClick={() => setAttempt((n) => n + 1)}
+                  >
+                    Check again
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <button
               id="apply-submit"
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !eligibility?.allowed}
               className="btn btn-primary w-full btn-lg"
             >
               {submitting ? (
                 <>
-                  <span className="spinner" />
-                  Submitting…
+                  <span className="spinner" /> Submitting…
                 </>
               ) : (
                 'Submit Application'

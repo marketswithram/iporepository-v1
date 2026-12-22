@@ -32,12 +32,10 @@ import {
   isAdminParticipant,
   ADMIN_PARTICIPANT_NOTE,
 } from '../../../utils/adminParticipant'
-
 export default function AutomatedSettlement() {
   const { ipoId: routeIpoId } = useParams()
   const { profile } = useAuth()
   const navigate = useNavigate()
-
   // --- Core State ---
   const [selectedIpoId, setSelectedIpoId] = useState(routeIpoId || '')
   const [availableIpos, setAvailableIpos] = useState([])
@@ -47,33 +45,29 @@ export default function AutomatedSettlement() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [infoMsg, setInfoMsg] = useState('')
-
   // --- Calculation Configuration State ---
   const [taxRate, setTaxRate] = useState(0.2)
   const [lotSizeInput, setLotSizeInput] = useState(1)
   const [issuePriceInput, setIssuePriceInput] = useState('') // per-share cut-off / issue price
-
   // --- Selected Allotted Applicants State ---
   // Map of applicantId -> { sellingPrice: string|number, sellingCharge: string|number, lots: number }
   const [allottedInputs, setAllottedInputs] = useState({})
+  const [noAllotment, setNoAllotment] = useState(false)
   const [applicantSearch, setApplicantSearch] = useState('')
   const [applicantFilter, setApplicantFilter] = useState('ALL') // ALL | SELECTED | UNSELECTED
   const [, setIsDropdownOpen] = useState(false)
   const dropdownRef = useRef(null)
-
   // --- Preview & Results State ---
   const [preview, setPreview] = useState(null)
   const [previewFilter, setPreviewFilter] = useState('ALL') // ALL | ALLOTTED | NOT_ALLOTTED
   const [previewSearch, setPreviewSearch] = useState('')
   const [calculating, setCalculating] = useState(false)
   const [calculationErrors, setCalculationErrors] = useState([])
-
   // --- Publication State ---
   const [submitting, setSubmitting] = useState(false)
   const [submitSuccess, setSubmitSuccess] = useState(null)
   const [confirmRepublish, setConfirmRepublish] = useState(false)
   const [copyMsg, setCopyMsg] = useState('')
-
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event) {
@@ -84,14 +78,12 @@ export default function AutomatedSettlement() {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
   // 1. Load available IPOs for selector
   useEffect(() => {
     getAdminIpos({ page: 1, pageSize: 100 })
       .then(({ data }) => setAvailableIpos(data || []))
       .catch((err) => console.warn('Could not load IPOs list:', err))
   }, [])
-
   // Sync route param with state
   useEffect(() => {
     if (routeIpoId && routeIpoId !== selectedIpoId) {
@@ -99,14 +91,15 @@ export default function AutomatedSettlement() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeIpoId])
-
   // 2. Load IPO details & participants when selectedIpoId changes
   useEffect(() => {
+    setIpo(null)
+    setNoAllotment(false)
+    setConfirmRepublish(false)
     if (!selectedIpoId) {
       setLoading(false)
       return
     }
-
     let isMounted = true
     setLoading(true)
     setError('')
@@ -114,7 +107,6 @@ export default function AutomatedSettlement() {
     setPreview(null)
     setSubmitSuccess(null)
     setCalculationErrors([])
-
     Promise.all([
       getAdminIpoDetail(selectedIpoId),
       getIpoParticipants(selectedIpoId),
@@ -122,9 +114,7 @@ export default function AutomatedSettlement() {
     ])
       .then(([ipoData, participants, latestRun]) => {
         if (!isMounted) return
-
         setIpo(ipoData)
-
         // Resolve lot size: prefer ipo_details.lot_size, fallback to 1
         const resolvedLotSize = Number(
           ipoData?.details?.lot_size ||
@@ -134,7 +124,6 @@ export default function AutomatedSettlement() {
         )
         const safeLotSize = resolvedLotSize > 0 ? resolvedLotSize : 1
         setLotSizeInput(safeLotSize)
-
         // Resolve per-share issue price: ipos.ipo_price is the per-LOT application amount
         // (cut-off price × lot size), so the share price comes from ipo_details instead.
         const cutoff = Number(ipoData?.details?.cutoff_price)
@@ -149,7 +138,6 @@ export default function AutomatedSettlement() {
                 ? roundTo(perLot / safeLotSize, 2)
                 : ''
         setIssuePriceInput(resolvedIssuePrice)
-
         // Normalize participants
         const normalized = (participants || []).map((p, idx) => {
           // The default admin participant shows "markets with ram" for both names
@@ -159,9 +147,8 @@ export default function AutomatedSettlement() {
             isAdminDefault,
           } = getParticipantDisplayNames(p)
           const amountContributed = Number(
-            p.amount_contributed || ipoData?.ipo_price || 0,
+            p.amount_contributed ?? ipoData?.ipo_price ?? 0,
           )
-
           return {
             id: p.id,
             serial: idx + 1,
@@ -186,7 +173,6 @@ export default function AutomatedSettlement() {
         const adminIds = new Set(
           normalized.filter(isAdminParticipant).map((a) => a.id),
         )
-
         // If latestRun exists, prefill previous inputs
         if (
           latestRun?.selected_applicants &&
@@ -206,13 +192,16 @@ export default function AutomatedSettlement() {
             }
           })
           setAllottedInputs(prefill)
+          setNoAllotment(
+            latestRun.settlement_summary?.noAllotment === true &&
+              latestRun.selected_applicants.length === 0,
+          )
           setInfoMsg(
             'Restored previous settlement configuration from audit history.',
           )
         } else {
           setAllottedInputs({})
         }
-
         if (ipoData?.status === 'COMPLETED') {
           setExistingResults(true)
         } else {
@@ -226,12 +215,10 @@ export default function AutomatedSettlement() {
       .finally(() => {
         if (isMounted) setLoading(false)
       })
-
     return () => {
       isMounted = false
     }
   }, [selectedIpoId])
-
   // --- Handlers for Applicant Selection ---
   const handleToggleApplicant = (applicantId) => {
     if (
@@ -253,7 +240,6 @@ export default function AutomatedSettlement() {
     })
     setPreview(null) // invalidate preview
   }
-
   const handleSelectAll = () => {
     const updated = { ...allottedInputs }
     allApplicants.forEach((app) => {
@@ -264,12 +250,10 @@ export default function AutomatedSettlement() {
     setAllottedInputs(updated)
     setPreview(null)
   }
-
   const handleClearAll = () => {
     setAllottedInputs({})
     setPreview(null)
   }
-
   const handleInputChange = (applicantId, field, value) => {
     setAllottedInputs((prev) => ({
       ...prev,
@@ -280,14 +264,12 @@ export default function AutomatedSettlement() {
     }))
     setPreview(null)
   }
-
   // --- Filtering Applicants for Selection ---
   const filteredApplicants = useMemo(() => {
     return allApplicants.filter((app) => {
       const isSelected = !!allottedInputs[app.id]
       if (applicantFilter === 'SELECTED' && !isSelected) return false
       if (applicantFilter === 'UNSELECTED' && isSelected) return false
-
       if (!applicantSearch.trim()) return true
       const q = applicantSearch.toLowerCase()
       return (
@@ -298,14 +280,12 @@ export default function AutomatedSettlement() {
       )
     })
   }, [allApplicants, allottedInputs, applicantFilter, applicantSearch])
-
   const selectedCount = Object.keys(allottedInputs).length
   const totalCount = allApplicants.length
   const unselectedCount = totalCount - selectedCount
   // The admin participant ("markets with ram") only shares the profit: it can never be picked as allotted
   const adminApplicant = allApplicants.find(isAdminParticipant) ?? null
   const selectableCount = totalCount - (adminApplicant ? 1 : 0)
-
   // Total amount contributed across all applicants
   const totalContributedAll = useMemo(() => {
     return allApplicants.reduce(
@@ -313,7 +293,6 @@ export default function AutomatedSettlement() {
       0,
     )
   }, [allApplicants])
-
   // --- Incentive view (80/20 split) ---
   // Derived from the preview rows; it never changes what the All tab shows or publishes.
   const previewRows = preview?.rows ?? null
@@ -321,7 +300,6 @@ export default function AutomatedSettlement() {
     if (!previewRows) return null
     return generateIncentiveRows({ previewRows, allApplicants })
   }, [previewRows, allApplicants])
-
   const filteredIncentiveRows = useMemo(() => {
     if (!incentive) return []
     if (!previewSearch.trim()) return incentive.rows
@@ -332,48 +310,43 @@ export default function AutomatedSettlement() {
         r.appliedFrom?.toLowerCase().includes(q),
     )
   }, [incentive, previewSearch])
-
   // --- Calculate Results Action ---
   const handleCalculate = () => {
     setCalculationErrors([])
     setError('')
     const errors = []
-
     if (!ipo) {
       errors.push('No IPO loaded.')
       setCalculationErrors(errors)
       return
     }
-
     if (allApplicants.length === 0) {
       errors.push('This IPO has no applicants. Settlement cannot be generated.')
       setCalculationErrors(errors)
       return
     }
-
-    if (selectedCount === 0) {
-      errors.push('At least one allotted applicant must be selected.')
+    if (selectedCount === 0 && !noAllotment) {
+      errors.push('Select an allotted applicant or choose No one allotted.')
       setCalculationErrors(errors)
       return
     }
-
     const lotSizeNum = Number(lotSizeInput)
-    if (!Number.isFinite(lotSizeNum) || lotSizeNum <= 0) {
+    if (!noAllotment && (!Number.isFinite(lotSizeNum) || lotSizeNum <= 0)) {
       errors.push('Lot size must be a positive integer.')
     }
-
     const issuePriceNum = Number(issuePriceInput)
-    if (!Number.isFinite(issuePriceNum) || issuePriceNum <= 0) {
+    if (
+      !noAllotment &&
+      (!Number.isFinite(issuePriceNum) || issuePriceNum <= 0)
+    ) {
       errors.push('Cut-off / issue price must be a positive amount per share.')
     }
-
-    const taxRateNum = Number(taxRate)
+    const taxRateNum = noAllotment ? 0 : Number(taxRate)
     if (!Number.isFinite(taxRateNum) || taxRateNum < 0 || taxRateNum > 1) {
       errors.push(
         'Tax rate must be a valid number between 0 and 1 (e.g. 0.20 for 20%).',
       )
     }
-
     // Build selected applicants array with validation
     const selectedList = []
     for (const [applicantId, input] of Object.entries(allottedInputs)) {
@@ -383,7 +356,6 @@ export default function AutomatedSettlement() {
         continue // never allotted
       const applicant = allApplicants.find((a) => a.id === applicantId)
       const name = applicant ? applicant.applied_from : applicantId
-
       const price = parseFloat(
         String(input.sellingPrice).replace(/[^0-9.]/g, ''),
       )
@@ -392,7 +364,6 @@ export default function AutomatedSettlement() {
           ? 0
           : parseFloat(String(input.sellingCharge).replace(/[^0-9.]/g, ''))
       const lots = parseInt(input.lots || 1, 10)
-
       if (!Number.isFinite(price) || price <= 0) {
         errors.push(
           `Selling Price for ${name} must be a valid positive amount.`,
@@ -406,7 +377,6 @@ export default function AutomatedSettlement() {
       if (!Number.isFinite(lots) || lots <= 0) {
         errors.push(`Lots for ${name} must be a positive integer.`)
       }
-
       selectedList.push({
         participationId: applicantId,
         id: applicantId,
@@ -416,12 +386,10 @@ export default function AutomatedSettlement() {
         investorName: name,
       })
     }
-
     if (errors.length > 0) {
       setCalculationErrors(errors)
       return
     }
-
     setCalculating(true)
     try {
       const previewResult = generateSettlementPreview({
@@ -432,9 +400,9 @@ export default function AutomatedSettlement() {
         },
         allApplicants,
         selectedApplicants: selectedList,
+        noAllotment,
         taxRate: taxRateNum,
       })
-
       setPreview(previewResult)
       setInfoMsg(
         'Preview calculated successfully! Review the calculation summary and applicant rows below.',
@@ -445,7 +413,6 @@ export default function AutomatedSettlement() {
       setCalculating(false)
     }
   }
-
   // --- Publish Results Action ---
   const handlePublish = async () => {
     if (!preview) {
@@ -454,25 +421,23 @@ export default function AutomatedSettlement() {
       )
       return
     }
-
     if (existingResults && !confirmRepublish) {
       setError(
         'Results have already been published. Check the confirmation box to republish.',
       )
       return
     }
-
     if (
       !window.confirm(
-        `Are you sure you want to publish settlement results for ${ipo.ipo_name}? This will complete the IPO and update user balances.`,
+        preview.summary.noAllotment
+          ? `Complete ${ipo.ipo_name} with no allotments? All ${preview.rows.length} applications will show Not Allotted, with ${formatCurrency(preview.summary.totalAmountContributed)} recorded in refunds and zero profit and tax.`
+          : `Are you sure you want to publish settlement results for ${ipo.ipo_name}? This will complete the IPO and update user balances.`,
       )
     ) {
       return
     }
-
     setSubmitting(true)
     setError('')
-
     try {
       // 1. Create import session
       const session = await createImportSession({
@@ -481,7 +446,6 @@ export default function AutomatedSettlement() {
         sourceType: 'AUTOMATED',
         totalRows: preview.rows.length,
       })
-
       // 2. Prepare payload for submit_ipo_results RPC
       const resultsPayload = preview.rows.map((r) => ({
         participation_id: r.participationId,
@@ -494,7 +458,6 @@ export default function AutomatedSettlement() {
         tax_amount: r.taxReserve,
         final_settlement_amount: r.finalSettlement,
       }))
-
       // 3. Submit atomically to Supabase
       const submitRes = await submitIpoResults({
         ipoId: ipo.id,
@@ -502,11 +465,9 @@ export default function AutomatedSettlement() {
         overallProfit: preview.overallProfit,
         results: resultsPayload,
       })
-
       if (!submitRes?.success) {
         throw new Error(submitRes?.error || 'Database submission failed.')
       }
-
       // 4. Audit settlement run snapshot
       const selectedAuditList = Object.entries(allottedInputs).map(
         ([id, inp]) => ({
@@ -516,7 +477,6 @@ export default function AutomatedSettlement() {
           lots: Number(inp.lots || 1),
         }),
       )
-
       await recordSettlementRun({
         ipoId: ipo.id,
         publishedBy: profile.id,
@@ -534,7 +494,6 @@ export default function AutomatedSettlement() {
         settlementSummary: preview.summary,
         status: 'PUBLISHED',
       })
-
       // 5. Read the profit ledger back and confirm the 80/20 split reached every individual user
       let ledgerCheck
       try {
@@ -550,7 +509,6 @@ export default function AutomatedSettlement() {
             'Could not read the profit ledger back from the database.',
         }
       }
-
       setSubmitSuccess({
         rowsSubmitted: submitRes.rows_submitted || preview.rows.length,
         ledgerCheck,
@@ -564,7 +522,6 @@ export default function AutomatedSettlement() {
       setSubmitting(false)
     }
   }
-
   // --- Copy TSV to Clipboard for Excel Verification ---
   const handleCopyTSV = () => {
     if (!preview?.rows) return
@@ -581,7 +538,6 @@ export default function AutomatedSettlement() {
       'TAX RESERVE',
       'FINAL SETTLEMENT',
     ]
-
     const lines = [headers.join('\t')]
     preview.rows.forEach((r) => {
       lines.push(
@@ -600,7 +556,6 @@ export default function AutomatedSettlement() {
         ].join('\t'),
       )
     })
-
     navigator.clipboard
       .writeText(lines.join('\n'))
       .then(() => {
@@ -609,7 +564,6 @@ export default function AutomatedSettlement() {
       })
       .catch(() => setCopyMsg(' Could not copy to clipboard.'))
   }
-
   // --- Filtered Preview Rows ---
   const filteredPreviewRows = useMemo(() => {
     if (!preview?.rows) return []
@@ -624,7 +578,6 @@ export default function AutomatedSettlement() {
       )
     })
   }, [preview, previewFilter, previewSearch])
-
   // --- Render Success State ---
   if (submitSuccess) {
     return (
@@ -703,7 +656,6 @@ export default function AutomatedSettlement() {
       </div>
     )
   }
-
   return (
     <div className="space-y-6 animate-fade-in pb-16">
       {/* Top Header & Breadcrumbs */}
@@ -868,6 +820,7 @@ export default function AutomatedSettlement() {
                   min="0.01"
                   step="0.01"
                   value={issuePriceInput}
+                  disabled={noAllotment}
                   onChange={(e) => {
                     setIssuePriceInput(e.target.value)
                     setPreview(null)
@@ -892,6 +845,7 @@ export default function AutomatedSettlement() {
                   min="1"
                   step="1"
                   value={lotSizeInput}
+                  disabled={noAllotment}
                   onChange={(e) => {
                     setLotSizeInput(e.target.value)
                     setPreview(null)
@@ -939,7 +893,8 @@ export default function AutomatedSettlement() {
                   min="0"
                   max="1"
                   step="0.01"
-                  value={taxRate}
+                  value={noAllotment ? 0 : taxRate}
+                  disabled={noAllotment}
                   onChange={(e) => {
                     setTaxRate(parseFloat(e.target.value) || 0)
                     setPreview(null)
@@ -947,7 +902,7 @@ export default function AutomatedSettlement() {
                   className="input py-0.5 px-2 text-base font-bold text-gray-900 w-20 h-8"
                 />
                 <span className="text-xs text-gray-600 font-semibold">
-                  ({Math.round(taxRate * 100)}%)
+                  ({noAllotment ? 0 : Math.round(taxRate * 100)}%)
                 </span>
               </div>
               <span className="text-[11px] text-gray-400">
@@ -977,6 +932,7 @@ export default function AutomatedSettlement() {
                 <button
                   type="button"
                   onClick={handleSelectAll}
+                  disabled={noAllotment}
                   className="btn btn-secondary btn-sm text-xs"
                 >
                   Select All ({selectableCount})
@@ -993,12 +949,26 @@ export default function AutomatedSettlement() {
             </div>
 
             <div className="card-body space-y-4">
+              <label className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <input
+                  type="checkbox"
+                  checked={noAllotment}
+                  disabled={totalCount === 0 || selectedCount > 0}
+                  onChange={(e) => {
+                    setNoAllotment(e.target.checked)
+                    setPreview(null)
+                    setCalculationErrors([])
+                    setInfoMsg('')
+                  }}
+                />
+                No one allotted
+              </label>
               {adminApplicant && (
                 <div
                   data-testid="admin-participant-note"
                   className="p-3 rounded-lg border border-emerald-200 bg-emerald-50 text-xs text-emerald-900 flex items-start gap-2"
                 >
-                  <span aria-hidden="true">ℹ</span>
+                  <span aria-hidden="true"></span>
                   <span>{ADMIN_PARTICIPANT_NOTE}</span>
                 </div>
               )}
@@ -1102,6 +1072,7 @@ export default function AutomatedSettlement() {
                           <input
                             type="checkbox"
                             checked={isSelected}
+                            disabled={noAllotment}
                             onChange={() => handleToggleApplicant(app.id)}
                             className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
                           />
@@ -1166,7 +1137,6 @@ export default function AutomatedSettlement() {
                           const isChargeInvalid =
                             input.sellingCharge !== '' &&
                             (!Number.isFinite(chargeVal) || chargeVal < 0)
-
                           return (
                             <tr
                               key={applicantId}
@@ -1265,11 +1235,14 @@ export default function AutomatedSettlement() {
               ) : (
                 <div className="p-6 text-center border-2 border-dashed border-gray-200 rounded-lg bg-gray-50/50">
                   <p className="text-sm font-semibold text-gray-700">
-                    No allotted applicants selected yet.
+                    {noAllotment
+                      ? 'All applications will show Not Allotted.'
+                      : 'No allotted applicants selected yet.'}
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    Select one or more applicants above to enter their selling
-                    prices and calculate the settlement.
+                    {noAllotment
+                      ? 'Calculate the results to review each full refund and confirm zero profit and tax.'
+                      : 'Select the allotted applicants, or choose No one allotted to preview full refunds.'}
                   </p>
                 </div>
               )}
@@ -1294,7 +1267,11 @@ export default function AutomatedSettlement() {
                 <button
                   type="button"
                   onClick={handleCalculate}
-                  disabled={selectedCount === 0 || calculating}
+                  disabled={
+                    totalCount === 0 ||
+                    (selectedCount === 0 && !noAllotment) ||
+                    calculating
+                  }
                   className="btn bg-indigo-600 text-white hover:bg-indigo-700 font-semibold px-6 py-2.5 shadow-sm"
                 >
                   {calculating ? (
@@ -1359,10 +1336,16 @@ export default function AutomatedSettlement() {
                         Effective Selling Price
                       </span>
                       <p className="text-base font-bold text-gray-900 mt-0.5">
-                        {formatCurrency(preview.summary.effectiveSellingPrice)}
+                        {preview.summary.noAllotment
+                          ? '—'
+                          : formatCurrency(
+                              preview.summary.effectiveSellingPrice,
+                            )}
                       </p>
                       <span className="text-[10px] text-gray-400">
-                        Mean of {preview.summary.allottedApplicants} prices
+                        {preview.summary.noAllotment
+                          ? 'No shares sold'
+                          : `Mean of ${preview.summary.allottedApplicants} prices`}
                       </span>
                     </div>
 
@@ -1392,7 +1375,8 @@ export default function AutomatedSettlement() {
 
                     <div className="bg-gray-50/80 p-3 rounded-lg border border-gray-200/80">
                       <span className="text-[11px] text-gray-500 font-medium">
-                        Tax Reserve (20%)
+                        Tax Reserve ({Math.round(preview.summary.taxRate * 100)}
+                        %)
                       </span>
                       <p className="text-base font-bold text-gray-900 mt-0.5">
                         {formatCurrency(preview.summary.totalTaxReserve)}
@@ -1644,11 +1628,22 @@ export default function AutomatedSettlement() {
                       <span className="badge badge-blue">Ready to Publish</span>
                     </h3>
                     <p className="text-xs text-gray-600 mt-1 max-w-xl">
-                      Publishing will atomically persist {preview.rows.length}{' '}
-                      result records, update the IPO status to{' '}
-                      <strong>COMPLETED</strong>, and distribute profit shares
-                      according to the 80/20 investor / account holder business
-                      rule (a loss is borne by the investor only).
+                      {preview.summary.noAllotment ? (
+                        <>
+                          Publishing records a full refund for each of the{' '}
+                          {preview.rows.length} applications and marks this IPO
+                          as completed.
+                        </>
+                      ) : (
+                        <>
+                          Publishing will atomically persist{' '}
+                          {preview.rows.length} result records, update the IPO
+                          status to <strong>COMPLETED</strong>, and distribute
+                          profit shares according to the 80/20 investor /
+                          account holder business rule (a loss is borne by the
+                          investor only).
+                        </>
+                      )}
                     </p>
                   </div>
 

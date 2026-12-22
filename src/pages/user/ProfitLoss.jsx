@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useAuth } from '../../context/AuthContext'
+import { useMemberReport } from '../../hooks/useMemberReport'
 import {
-  getUserProfitLossSummary,
-  getUserIpoProfitDetail,
-} from '../../services/ipoService'
+  ReportControls,
+  ReportError,
+  ReportPagination,
+} from '../../components/ReportControls'
 import { formatCurrency } from '../../utils/formatters'
 
 const KPI_CARD =
@@ -14,32 +14,9 @@ const SUMMARY_CARD =
   'bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm flex flex-col justify-between hover:shadow transition-shadow'
 
 export default function ProfitLoss() {
-  const { profile } = useAuth()
-  const [summary, setSummary] = useState(null)
-  const [ipoBreakdown, setIpoBreakdown] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [summaryData, breakdown] = await Promise.all([
-          getUserProfitLossSummary(profile?.id),
-          getUserIpoProfitDetail(profile?.id),
-        ])
-        setSummary(summaryData)
-        setIpoBreakdown(breakdown ?? [])
-      } catch (err) {
-        console.error('ProfitLoss load error:', err)
-        setError('Failed to load profit data.')
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [profile?.id])
-
-  if (loading)
+  const model = useMemberReport('profit')
+  if (model.error) return <ReportError model={model} />
+  if (!model.report)
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">
         <div className="w-12 h-12 rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin mb-4" />
@@ -49,58 +26,16 @@ export default function ProfitLoss() {
       </div>
     )
 
-  // Compute breakdown totals as a reference
-  const breakdownNet = ipoBreakdown.reduce(
-    (s, r) => s + Number(r.total_profit ?? 0),
-    0,
-  )
-  const breakdownProfit = ipoBreakdown.reduce(
-    (s, r) =>
-      s + (Number(r.total_profit ?? 0) > 0 ? Number(r.total_profit) : 0),
-    0,
-  )
-  const breakdownLoss = ipoBreakdown.reduce(
-    (s, r) =>
-      s +
-      (Number(r.total_profit ?? 0) < 0 ? Math.abs(Number(r.total_profit)) : 0),
-    0,
-  )
-
-  // Use the verified table totals if breakdown is available
-  const displayTotalProfit =
-    ipoBreakdown.length > 0
-      ? breakdownProfit
-      : Number(summary?.total_profit ?? 0)
-  const displayTotalLoss =
-    ipoBreakdown.length > 0 ? breakdownLoss : Number(summary?.total_loss ?? 0)
-  const netProfit =
-    ipoBreakdown.length > 0 ? breakdownNet : Number(summary?.net_profit ?? 0)
-
-  // Distinct IPO counts
-  const displayTotalIpos =
-    summary?.total_ipos !== undefined
-      ? Number(summary.total_ipos)
-      : ipoBreakdown.length > 0
-        ? ipoBreakdown.length
-        : 0
-
-  const displayAllotted =
-    summary?.total_allotted !== undefined
-      ? Math.min(Number(summary.total_allotted), displayTotalIpos)
-      : Math.min(
-          ipoBreakdown.filter((r) => Number(r.total_profit ?? 0) > 0).length,
-          displayTotalIpos,
-        )
-
-  const displayNotAllotted =
-    summary?.total_not_allotted !== undefined
-      ? Math.min(Number(summary.total_not_allotted), displayTotalIpos)
-      : Math.max(0, displayTotalIpos - displayAllotted)
+  const { summary, profit, rows: ipoBreakdown } = model.report
+  const displayTotalIpos = summary.total_ipos
+  const displayAllotted = summary.total_allotted
+  const displayNotAllotted = summary.total_not_allotted
+  const displayTotalProfit = profit.total_profit
+  const displayTotalLoss = profit.total_loss
+  const netProfit = profit.net_profit
 
   // Breakdown table helpers: "+₹x" for a profit, "-₹x" for a loss
   const signed = (n) => `${n > 0 ? '+' : ''}${formatCurrency(n)}`
-  const sumOf = (field) =>
-    ipoBreakdown.reduce((s, r) => s + Number(r[field] ?? 0), 0)
 
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto w-full space-y-6 animate-fade-in">
@@ -110,12 +45,7 @@ export default function ProfitLoss() {
         </h1>
       </section>
 
-      {error && (
-        <div className="flex items-start gap-3 p-4 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
-          <span> </span>
-          <span>{error}</span>
-        </div>
-      )}
+      <ReportControls model={model} />
 
       {/* ── Row 1: KPI metric cards ── */}
       <section
@@ -377,6 +307,9 @@ export default function ProfitLoss() {
                   <th className="py-3.5 px-6 text-right" scope="col">
                     Your Total Profit
                   </th>
+                  <th className="py-3.5 px-6 text-right" scope="col">
+                    Tax
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
@@ -384,6 +317,7 @@ export default function ProfitLoss() {
                   const total = Number(row.total_profit ?? 0)
                   const investor = Number(row.investor_share ?? 0)
                   const holder = Number(row.account_holder_share ?? 0)
+                  const tax = Number(row.tax ?? 0)
                   return (
                     <tr
                       key={row.ipo_id}
@@ -431,33 +365,45 @@ export default function ProfitLoss() {
                           {formatCurrency(total)}
                         </span>
                       </td>
+                      <td className="py-4 px-6 text-right">
+                        {tax !== 0 ? (
+                          <span className="text-amber-600 font-semibold">
+                            {formatCurrency(tax)}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
                     </tr>
                   )
                 })}
                 <tr className="bg-slate-50/90 border-t-2 border-slate-200 font-bold text-slate-900">
                   <td className="py-4 px-6 font-extrabold text-slate-900 uppercase text-xs tracking-wider">
-                    Total
+                    Period total
                   </td>
                   <td
-                    className={`py-4 px-6 text-right font-bold ${sumOf('investor_share') < 0 ? 'text-rose-600' : 'text-slate-900'}`}
+                    className={`py-4 px-6 text-right font-bold ${profit.investor_share < 0 ? 'text-rose-600' : 'text-slate-900'}`}
                   >
-                    {signed(sumOf('investor_share'))}
+                    {signed(profit.investor_share)}
                   </td>
                   <td className="py-4 px-6 text-center font-bold text-slate-900">
-                    {sumOf('account_holder_share') !== 0
-                      ? signed(sumOf('account_holder_share'))
+                    {profit.account_holder_share !== 0
+                      ? signed(profit.account_holder_share)
                       : formatCurrency(0)}
                   </td>
                   <td
-                    className={`py-4 px-6 text-right font-extrabold text-base ${sumOf('total_profit') < 0 ? 'text-rose-600' : 'text-emerald-600'}`}
+                    className={`py-4 px-6 text-right font-extrabold text-base ${netProfit < 0 ? 'text-rose-600' : 'text-emerald-600'}`}
                   >
-                    {signed(sumOf('total_profit'))}
+                    {signed(netProfit)}
+                  </td>
+                  <td className="py-4 px-6 text-right font-bold text-amber-600">
+                    {formatCurrency(summary.total_tax)}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-
+          <ReportPagination model={model} />
           <div className="p-6 bg-slate-50/40 border-t border-slate-100 flex flex-wrap gap-x-8 gap-y-2 text-xs text-slate-500 font-medium">
             <p>
               <span className="font-bold text-slate-700">As Investor:</span>{' '}
@@ -468,14 +414,19 @@ export default function ProfitLoss() {
               <span className="font-bold text-slate-700">As Acct. Holder:</span>{' '}
               Your share when another person invested using your account (20%)
             </p>
+            <p>
+              <span className="font-bold text-slate-700">Tax:</span> Tax held on
+              your allotted applications for that IPO (not deducted from your
+              profit)
+            </p>
           </div>
         </section>
       ) : (
         <div className="bg-white border border-slate-200/90 rounded-2xl shadow-sm py-16 text-center">
-          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-            {' '}
-          </div>
-          <p className="font-bold text-slate-800">No completed results yet</p>
+          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl" />
+          <p className="font-bold text-slate-800">
+            No completed results in this period
+          </p>
           <p className="text-slate-500 text-sm mt-1">
             Results will appear once the admin submits IPO result data.
           </p>

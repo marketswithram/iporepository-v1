@@ -6,6 +6,7 @@ import {
   useCallback,
 } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { ADMIN_PERIOD_KEY, savePeriod } from '../utils/reportPeriod'
 
 const AuthContext = createContext(null)
 
@@ -43,6 +44,10 @@ export function AuthProvider({ children }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_OUT') {
+        savePeriod(null, null)
+        savePeriod(null, null, ADMIN_PERIOD_KEY)
+      }
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setSession(session)
       await fetchProfile(session?.user?.id)

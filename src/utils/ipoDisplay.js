@@ -107,6 +107,48 @@ export function safeHref(url) {
   return /^https?:\/\/\S+$/i.test(s) ? s : null
 }
 
+// Known third-party IPO trackers, portals, brokers, AI tools, or inline URLs in prose fields.
+const THIRD_PARTY_REF_RE =
+  /\b(?:ipo\s*gyani|chittorgarh|investor\s*gain|ipo\s*watch|ipo\s*central|ipo\s*ji|ipo\s*alerts?|ipo\s*mantra|moneycontrol|screener\.in|tickertape|trendlyne|economic\s+times|economictimes|livemint|business\s+standard|financial\s+express|chatgpt|openai|perplexity|gemini)\b|https?:\/\/\S+|\bwww\.\S+/i
+
+/** True when a display string references a third-party tracker/site or embeds a URL. */
+export function hasThirdPartyRef(value) {
+  return typeof value === 'string' && THIRD_PARTY_REF_RE.test(value)
+}
+
+/**
+ * Removes sentences containing third-party site names or inline URLs from prose text
+ * (e.g. company summary, document notes, FAQ answers) while keeping clean facts intact.
+ */
+export function stripThirdPartySentences(text) {
+  if (typeof text !== 'string') return ''
+  const trimmed = text.trim()
+  if (!trimmed) return ''
+  if (!hasThirdPartyRef(trimmed)) return trimmed
+  return trimmed
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => sentence && !hasThirdPartyRef(sentence))
+    .join(' ')
+    .trim()
+}
+
+/**
+ * Returns a copy of `list` sorted by GMP % (`details.gmp_data.premium_percentage`)
+ * from highest to lowest. Missing/non-numeric GMP % values are placed last while
+ * preserving the original relative order for ties.
+ */
+export function sortByGmpPercentDesc(list) {
+  if (!Array.isArray(list)) return []
+  return [...list].sort((a, b) => {
+    const gmpA = toNum(a?.details?.gmp_data?.premium_percentage)
+    const gmpB = toNum(b?.details?.gmp_data?.premium_percentage)
+    if (gmpA === null && gmpB === null) return 0
+    if (gmpA === null) return 1
+    if (gmpB === null) return -1
+    return gmpB - gmpA
+  })
+}
+
 /** "Fresh issue", "Fresh issue + 25% OFS", "100% offer for sale" or a dash. */
 export function freshOfsText(d) {
   const ofs = toNum(d?.ofs_percentage)

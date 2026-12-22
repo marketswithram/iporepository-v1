@@ -7,6 +7,7 @@ import {
   getUserActivityHistory,
 } from '../../services/ipoService'
 import { formatDateTime, getInitials } from '../../utils/formatters'
+import EditUserModal from '../../components/admin/EditUserModal'
 import {
   ADMIN_CARD,
   ADMIN_TH,
@@ -35,6 +36,7 @@ export default function AdminUsers() {
   const [total, setTotal] = useState(0)
   const [historyTotal, setHistoryTotal] = useState(0)
   const [actionLoading, setActionLoading] = useState(null)
+  const [editUser, setEditUser] = useState(null)
   const PAGE_SIZE = 20
 
   const loadUsers = () => {
@@ -86,8 +88,7 @@ export default function AdminUsers() {
       loadHistory()
     } else {
       loadUsers()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    } // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, search, statusFilter, historyCategory])
 
   const pendingCount = useMemo(() => {
@@ -151,6 +152,14 @@ export default function AdminUsers() {
 
   const renderEventBadge = (actionType) => {
     switch (actionType) {
+      case 'PROFILE_UPDATED':
+        return (
+          <span
+            className={`${PILL} bg-blue-50 text-blue-700 border-blue-200/70`}
+          >
+            <span>✎</span> Profile Edited
+          </span>
+        )
       case 'CREATED_AND_APPROVED':
         return (
           <span
@@ -296,7 +305,6 @@ export default function AdminUsers() {
               : 'Manage registrations, verify pending approvals, review user IPO records, and create accounts.'}
           </p>
         </div>
-
         <div className="flex items-center gap-3 self-start sm:self-auto">
           <Link to="/admin/users/create" className={ADMIN_BTN_PRIMARY}>
             <span>+</span>
@@ -311,6 +319,7 @@ export default function AdminUsers() {
           {error}
         </div>
       )}
+
       {success && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
           {success}
@@ -321,9 +330,7 @@ export default function AdminUsers() {
       {!isHistoryTab && statusFilter !== 'PENDING' && pendingCount > 0 && (
         <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start gap-3">
-            <div className="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0 text-lg leading-none">
-              ⏳
-            </div>
+            <div className="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0 text-lg leading-none"></div>
             <div>
               <h4 className="font-bold text-sm text-slate-900">
                 Action Needed: Pending User Approvals
@@ -405,9 +412,7 @@ export default function AdminUsers() {
             </select>
           )}
           <div className="relative w-full lg:w-80">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-sm">
-              🔍
-            </span>
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 text-sm"></span>
             <input
               type="text"
               value={search}
@@ -437,9 +442,7 @@ export default function AdminUsers() {
         /* ── HISTORY TAB VIEW (Latest to Old) ── */
         historyLogs.length === 0 ? (
           <div className={`${ADMIN_CARD} py-16 px-6 text-center`}>
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-4 text-2xl">
-              📜
-            </div>
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-4 text-2xl"></div>
             <p className="font-bold text-slate-900">
               No activity history recorded yet
             </p>
@@ -480,6 +483,7 @@ export default function AdminUsers() {
                         <td className="py-3.5 px-6 whitespace-nowrap text-xs text-slate-500 font-mono">
                           {formatDateTime(log.created_at)}
                         </td>
+
                         {/* User */}
                         <td className="py-3.5 px-6">
                           <div className="flex items-center gap-3">
@@ -500,10 +504,12 @@ export default function AdminUsers() {
                             </div>
                           </div>
                         </td>
+
                         {/* Action Badge */}
                         <td className="py-3.5 px-6">
                           {renderEventBadge(log.action_type)}
                         </td>
+
                         {/* Details */}
                         <td className="py-3.5 px-6 text-xs text-slate-700">
                           <p className="font-semibold text-slate-900">
@@ -511,10 +517,11 @@ export default function AdminUsers() {
                           </p>
                           <p className="text-slate-500 mt-0.5">{log.details}</p>
                         </td>
+
                         {/* Performed By */}
                         <td className="py-3.5 px-6">
                           <span className="inline-flex items-center gap-1 text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-medium">
-                            <span>👤</span>
+                            <span></span>
                             <span>
                               {actor?.full_name ||
                                 actor?.username ||
@@ -522,6 +529,7 @@ export default function AdminUsers() {
                             </span>
                           </span>
                         </td>
+
                         {/* Actions */}
                         <td
                           className="py-3.5 px-6 text-right"
@@ -544,6 +552,7 @@ export default function AdminUsers() {
                 </tbody>
               </table>
             </div>
+
             {/* Pagination for History */}
             {renderPagination(historyTotal, 'events (Latest to Old)')}
           </div>
@@ -551,9 +560,7 @@ export default function AdminUsers() {
       ) : users.length === 0 ? (
         /* ── USERS TAB EMPTY ── */
         <div className={`${ADMIN_CARD} py-16 px-6 text-center`}>
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-4 text-2xl">
-            👥
-          </div>
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center mb-4 text-2xl"></div>
           <p className="font-bold text-slate-900">
             No users match the criteria
           </p>
@@ -617,12 +624,14 @@ export default function AdminUsers() {
                           </div>
                         </div>
                       </td>
+
                       {/* Contact */}
                       <td className="py-3.5 px-6">
                         <div className="text-xs font-mono text-slate-600">
                           {u.email}
                         </div>
                       </td>
+
                       {/* Role */}
                       <td className="py-3.5 px-6">
                         <span
@@ -635,6 +644,7 @@ export default function AdminUsers() {
                           {u.role === 'admin' ? 'Admin' : 'Member'}
                         </span>
                       </td>
+
                       {/* Approval Status */}
                       <td className="py-3.5 px-6">
                         {isPending ? (
@@ -664,6 +674,7 @@ export default function AdminUsers() {
                           </span>
                         )}
                       </td>
+
                       {/* Account Status */}
                       <td className="py-3.5 px-6">
                         <span
@@ -676,10 +687,12 @@ export default function AdminUsers() {
                           {u.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
+
                       {/* Joined Date */}
                       <td className="py-3.5 px-6 text-xs text-slate-500 whitespace-nowrap">
                         {formatDateTime(u.created_at)}
                       </td>
+
                       {/* Action Buttons */}
                       <td
                         className="py-3.5 px-6 text-right whitespace-nowrap"
@@ -715,6 +728,7 @@ export default function AdminUsers() {
                               </button>
                             </>
                           )}
+
                           {/* View Detail Link */}
                           <Link
                             to={`/admin/users/${u.id}`}
@@ -722,6 +736,20 @@ export default function AdminUsers() {
                           >
                             Details
                           </Link>
+
+                          {/* Edit profile */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setEditUser(u)
+                            }}
+                            className={ROW_BTN_SECONDARY}
+                            title="Edit name, username and PAN"
+                          >
+                            ✎ Edit
+                          </button>
+
                           {/* Toggle Active/Inactive */}
                           {u.role !== 'admin' && (
                             <button
@@ -755,9 +783,25 @@ export default function AdminUsers() {
               </tbody>
             </table>
           </div>
+
           {/* Pagination */}
           {renderPagination(total, 'users')}
         </div>
+      )}
+
+      {editUser && (
+        <EditUserModal
+          user={editUser}
+          onClose={() => setEditUser(null)}
+          onSaved={(updated) => {
+            setUsers((list) =>
+              list.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)),
+            )
+            setEditUser(null)
+            setError('')
+            setSuccess(`Profile updated for @${updated.username}.`)
+          }}
+        />
       )}
     </div>
   )

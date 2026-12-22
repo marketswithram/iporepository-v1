@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { mapRawIpoToCanonical } from '../src/utils/ipoFieldMapper.js'
 import {
     DASH, toNum, fmtNum, fmtRupees, fmtSignedRupees, fmtCrore, fmtPercent, fmtTimes, fmtUnit, fmtPeriod,
-    fmtIncorporation, fmtFact, safeHref, freshOfsText, buildKpiView, buildFinancialView, buildDisplayModel,
+    fmtIncorporation, fmtFact, safeHref, hasThirdPartyRef, stripThirdPartySentences, sortByGmpPercentDesc, freshOfsText, buildKpiView, buildFinancialView, buildDisplayModel,
 } from '../src/utils/ipoDisplay.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -142,5 +142,56 @@ test('D11: one display model reads both the database row and the import preview'
     assert.equal(fromDb.faqs.length, 9)
     assert.equal(buildDisplayModel({}).lots.length, 0)
 })
+
+test('D12: third-party tracker names and inline URLs are detected and stripped from public prose', () => {
+    assert.equal(
+        hasThirdPartyRef('IPOGyani displayed overall subscription of 0.43x.'),
+        true,
+    )
+    assert.equal(
+        hasThirdPartyRef('IPO Gyani displays total subscription of 3.79x.'),
+        true,
+    )
+    assert.equal(hasThirdPartyRef('Updated on Chittorgarh 2m ago'), true)
+    assert.equal(hasThirdPartyRef('Day 2 - Live'), false)
+    assert.equal(hasThirdPartyRef('2m ago'), false)
+    assert.equal(
+        stripThirdPartySentences(
+            'IPOGyani displayed overall subscription of 0.43x. Category-wise live subscription figures were not available in its tracker at the time checked. Subscription figures may change during the bidding period.',
+        ),
+        'Category-wise live subscription figures were not available in its tracker at the time checked. Subscription figures may change during the bidding period.',
+    )
+    assert.equal(
+        stripThirdPartySentences(
+            'Bombay Coated processes steel coils. Source: https://example.com/ipo.',
+        ),
+        'Bombay Coated processes steel coils.',
+    )
+    assert.equal(
+        stripThirdPartySentences('The company operates 4 plants in India.'),
+        'The company operates 4 plants in India.',
+    )
+    assert.equal(stripThirdPartySentences(null), '')
+})
+
+test('D13: sortByGmpPercentDesc orders IPOs high to low by GMP %, keeping missing values last and ties stable', () => {
+    const items = [
+        { id: 'none-1', details: { gmp_data: {} } },
+        { id: 'low', details: { gmp_data: { premium_percentage: 2.5 } } },
+        { id: 'neg', details: { gmp_data: { premium_percentage: -4 } } },
+        { id: 'high-a', details: { gmp_data: { premium_percentage: '18.5%' } } },
+        { id: 'zero', details: { gmp_data: { premium_percentage: 0 } } },
+        { id: 'high-b', details: { gmp_data: { premium_percentage: 18.5 } } },
+        { id: 'none-2', details: null },
+    ]
+    const sorted = sortByGmpPercentDesc(items)
+    assert.deepEqual(
+        sorted.map((x) => x.id),
+        ['high-a', 'high-b', 'low', 'zero', 'neg', 'none-1', 'none-2'],
+    )
+    assert.equal(items[0].id, 'none-1')
+    assert.deepEqual(sortByGmpPercentDesc(null), [])
+})
+
 
 

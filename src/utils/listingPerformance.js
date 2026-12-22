@@ -141,7 +141,7 @@ export function validatePerformanceForm(form) {
     }),
     day3PerformancePercent: checkNumber(
       form.day3PerformancePercent,
-      'Day 3 performance',
+      'Day 3 GMP %',
       { min: LIMITS.percentMin, max: LIMITS.percentMax },
     ),
   }
@@ -156,7 +156,7 @@ export function validatePerformanceForm(form) {
   ].some((f) => String(form[f] ?? '').trim() !== '')
   if (!anyValue)
     errors.form =
-      'Enter at least one value (list price, listing gain, subscription or day 3 performance).'
+      'Enter at least one value (list price, listing gain, subscription or Day 3 GMP %).'
 
   return errors
 }

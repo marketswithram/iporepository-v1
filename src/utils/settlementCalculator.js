@@ -240,7 +240,10 @@ export function calculateDistributableProfit(
  * @param {Array<{amountContributed: number}>} allApplicants
  * @returns {number}
  */
-export function calculateTotalAmountContributed(allApplicants) {
+export function calculateTotalAmountContributed(
+  allApplicants,
+  { allowZero = false } = {},
+) {
   if (!allApplicants || allApplicants.length === 0) {
     throw new Error('No applicants found for this IPO.')
   }
@@ -252,7 +255,7 @@ export function calculateTotalAmountContributed(allApplicants) {
     if (amt < 0) throw new Error('Amount contributed cannot be negative.')
     return sum + amt
   }, 0)
-  if (total <= 0)
+  if (total === 0 && !allowZero)
     throw new Error(
       'Total amount contributed must be greater than zero. Cannot distribute profit.',
     )
@@ -416,51 +419,58 @@ export function generateSettlementPreview({
   ipo,
   allApplicants,
   selectedApplicants,
+  noAllotment = false,
   taxRate = 0.2,
 }) {
-  // --- Validate IPO inputs ---
-  const issuePrice = requireFinite(ipo.ipo_price, 'IPO issue price')
-  const lotSize = requireFinite(
-    ipo.lot_size ?? ipo.ipo_lot_size ?? 1,
-    'IPO lot size',
-  )
-  if (issuePrice <= 0) throw new Error('IPO issue price must be positive.')
-  if (lotSize <= 0) throw new Error('IPO lot size must be a positive integer.')
-
-  // --- The default admin participant is never allotted ---
+  if (noAllotment && selectedApplicants?.length) {
+    throw new Error(
+      'Clear the allotted applicants before choosing No one allotted.',
+    )
+  } // --- Validate IPO inputs ---
+  const issuePrice = noAllotment
+    ? null
+    : requireFinite(ipo.ipo_price, 'IPO issue price')
+  const lotSize = noAllotment
+    ? null
+    : requireFinite(ipo.lot_size ?? ipo.ipo_lot_size ?? 1, 'IPO lot size')
+  if (!noAllotment && issuePrice <= 0)
+    throw new Error('IPO issue price must be positive.')
+  if (!noAllotment && lotSize <= 0)
+    throw new Error('IPO lot size must be a positive integer.') // --- The default admin participant is never allotted ---
   // "Include admin as a participant" adds a participant that only shares in the profit, like every other
   // non-allotted participant. Even if a caller marks it as allotted it is dropped here, so it is never asked for a
   // selling price / charge / lots and never counts towards the allotted lots.
+
   const isAdminRow = (a) => !!(a?.is_admin_default || a?.isAdminDefault)
   const adminIds = new Set(
     (allApplicants ?? []).filter(isAdminRow).map((a) => a.id),
   )
   selectedApplicants = (selectedApplicants ?? []).filter(
     (a) => !adminIds.has(a.participationId || a.id),
-  )
+  ) // --- Step 1: Effective selling price ---
 
-  // --- Step 1: Effective selling price ---
-  const effectiveSellingPrice =
-    calculateEffectiveSellingPrice(selectedApplicants)
+  const effectiveSellingPrice = noAllotment
+    ? 0
+    : calculateEffectiveSellingPrice(selectedApplicants) // --- Step 2: Total selling charges ---
 
-  // --- Step 2: Total selling charges ---
-  const totalSellingCharges = calculateTotalSellingCharges(selectedApplicants)
+  const totalSellingCharges = noAllotment
+    ? 0
+    : calculateTotalSellingCharges(selectedApplicants) // --- Step 3: Total allotted lots ---
 
-  // --- Step 3: Total allotted lots ---
-  const totalAllottedLots = calculateTotalAllottedLots(selectedApplicants)
+  const totalAllottedLots = calculateTotalAllottedLots(selectedApplicants) // --- Step 4: Total profit ---
 
-  // --- Step 4: Total profit ---
-  const totalProfit = calculateTotalProfit(
-    effectiveSellingPrice,
-    issuePrice,
-    lotSize,
-    totalAllottedLots,
-  )
-
-  // --- Step 5: Total tax reserve ---
+  const totalProfit = noAllotment
+    ? 0
+    : calculateTotalProfit(
+        effectiveSellingPrice,
+        issuePrice,
+        lotSize,
+        totalAllottedLots,
+      ) // --- Step 5: Total tax reserve ---
   // No tax on a loss. When some allotted applicants sold below the cut-off, tax is reserved
   // only for the ones who sold at a gain (each on their own price) and their gain is not reduced
   // by the others' losses. When nobody sold below the cut-off this is the workbook's N5 x N6.
+
   const soldBelowCutoff = selectedApplicants.filter(
     (a) => Number(a.sellingPrice) < issuePrice,
   )
@@ -472,19 +482,19 @@ export function generateSettlementPreview({
           lotSize,
           taxRate,
         )
-      : calculateTotalTaxReserve(totalProfit, taxRate)
+      : calculateTotalTaxReserve(totalProfit, taxRate) // --- Step 6: Distributable profit ---
 
-  // --- Step 6: Distributable profit ---
   const distributableProfit = calculateDistributableProfit(
     totalProfit,
     totalTaxReserve,
     totalSellingCharges,
-  )
+  ) // --- Step 7: Total amount contributed (from ALL applicants) ---
 
-  // --- Step 7: Total amount contributed (from ALL applicants) ---
-  const totalAmountContributed = calculateTotalAmountContributed(allApplicants)
+  const totalAmountContributed = calculateTotalAmountContributed(
+    allApplicants,
+    { allowZero: noAllotment },
+  ) // Build a lookup of selected applicant IDs for O(1) allotment checks
 
-  // Build a lookup of selected applicant IDs for O(1) allotment checks
   const selectedIds = new Set(
     selectedApplicants.map((a) => a.participationId || a.id),
   )
@@ -499,9 +509,8 @@ export function generateSettlementPreview({
       a.participationId || a.id,
       Number(a.sellingPrice),
     ]),
-  )
+  ) // --- Step 8–11: Per-applicant rows ---
 
-  // --- Step 8–11: Per-applicant rows ---
   let sumProfitShares = 0
   let sumTaxReserves = 0
   let serial = 1
@@ -516,11 +525,13 @@ export function generateSettlementPreview({
       ? (selectedLotsMap[participationId] ?? 1)
       : (applicant.lots ?? 0)
 
-    const profitShare = calculateProfitShare(
-      distributableProfit,
-      amountContributed,
-      totalAmountContributed,
-    )
+    const profitShare = noAllotment
+      ? 0
+      : calculateProfitShare(
+          distributableProfit,
+          amountContributed,
+          totalAmountContributed,
+        )
     const taxReserve = calculateApplicantTaxReserve(
       isAllotted,
       selectedPriceMap[participationId],
@@ -557,9 +568,8 @@ export function generateSettlementPreview({
       taxReserve,
       finalSettlement,
     }
-  })
+  }) // --- Reconciliation checks ---
 
-  // --- Reconciliation checks ---
   const roundingResidual = roundTo(
     distributableProfit - roundTo(sumProfitShares, 1),
     2,
@@ -591,6 +601,7 @@ export function generateSettlementPreview({
   return {
     // Summary
     summary: {
+      noAllotment,
       ipoName: ipo.ipo_name,
       issuePrice,
       lotSize,
@@ -612,8 +623,7 @@ export function generateSettlementPreview({
       taxRate,
     },
     rows,
-    warnings,
-    // Overall profit to pass to submit_ipo_results
+    warnings, // Overall profit to pass to submit_ipo_results
     overallProfit: roundTo(sumProfitShares, 2),
   }
 }

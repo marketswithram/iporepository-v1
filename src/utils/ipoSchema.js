@@ -882,7 +882,7 @@ export const IPO_FIELDS = [
     label: 'Subscription note',
     type: 'longtext',
     flag: false,
-    hint: 'Anything the reader should know about the subscription figures',
+    hint: 'Optional reader-facing note on subscription figures (do not mention any website or source name)',
     src: [
       'subscription.note',
       'subscription.disclaimer',

@@ -89,6 +89,50 @@ export async function getPublicIpos({ page = 1, pageSize = 10 } = {}) {
   }
 }
 
+export async function getHomeIpos() {
+  const { data, error } = await supabase.rpc('get_public_ipo_directory')
+  if (!error) return data ?? [] // Keep the existing directory available while migration 022 is being rolled out.
+  if (error.code !== 'PGRST202') throw error
+  return getAllPublicIpos()
+}
+
+export async function getCompletedIpoYears(segment) {
+  const { data, error } = await supabase.rpc('get_completed_ipo_years', {
+    p_segment: segment,
+  })
+  if (error) throw error
+  return data ?? []
+}
+
+export const ARCHIVE_PAGE_SIZE = 20
+
+export async function getCompletedIpos({
+  year,
+  segment,
+  month,
+  outcome,
+  search,
+  page,
+}) {
+  const from = (page - 1) * ARCHIVE_PAGE_SIZE
+  const { data, count, error } = await supabase
+    .rpc(
+      'get_completed_ipos',
+      {
+        p_year: year,
+        p_segment: segment,
+        p_month: month,
+        p_outcome: outcome,
+        p_search: search,
+      },
+      { count: 'exact' },
+    )
+    .range(from, from + ARCHIVE_PAGE_SIZE - 1) // A bookmarked page can disappear after a date correction.
+  if (page > 1 && error?.code === 'PGRST103') return { rows: [], total: null }
+  if (error) throw error
+  return { rows: data ?? [], total: count ?? 0 }
+}
+
 export async function getAllPublicIpos() {
   try {
     const { data, error } = await supabase
@@ -98,7 +142,8 @@ export async function getAllPublicIpos() {
         id, ipo_code, ipo_name, ipo_price, start_date, end_date, status, overall_profit, completed_at, created_at,
         ipo_details (
           company_name, ipo_type, market_segment, issue_size, lot_size, min_investment, gmp_data,
-          allotment_date, refund_date, demat_credit_date, listing_date
+          allotment_date, refund_date, demat_credit_date, listing_date,
+          registrar:issue_details->registrar
         )
       `,
       )
@@ -128,6 +173,17 @@ export async function getAllPublicIpos() {
 }
 
 // ---- USER ----
+
+export async function getMemberIpoReport(params) {
+  const { data, error } = await supabase.rpc('get_member_ipo_report', params)
+  if (error?.code === 'PGRST202') {
+    throw new Error(
+      'Member reports need database migration 023. Please contact the administrator.',
+    )
+  }
+  if (error) throw error
+  return { ...data, rows: data.rows ?? [] }
+}
 
 // A user can read only their own profile (RLS), so for an application made BY or FOR somebody else the joined
 // name comes back empty. get_all_users_for_selection is open to every signed-in user (the Apply page uses it
@@ -179,9 +235,8 @@ export async function getUserParticipatedIpos({
   if (error) throw error
 
   const rows = data ?? []
-  await fillMissingNames(rows)
+  await fillMissingNames(rows) // Ensure ipo details and original name are present even if join was restricted by RLS
 
-  // Ensure ipo details and original name are present even if join was restricted by RLS
   const missingIpoIds = rows
     .filter((p) => {
       const obj = Array.isArray(p.ipos) ? p.ipos[0] : p.ipos
@@ -296,8 +351,7 @@ export async function submitParticipation({
     .insert({
       ipo_id: ipoId,
       user_id: userId,
-      participation_type: participationType,
-      // Both investors and account holders now record an application number
+      participation_type: participationType, // Both investors and account holders now record an application number
       application_number: applicationNumber?.trim() || null,
       investor_user_id: investorId,
       amount_contributed: amountContributed ?? null,
@@ -327,9 +381,8 @@ export async function getParticipationWithResult(
 
   if (error) throw error
   if (!data) return null
-  await fillMissingNames(data)
+  await fillMissingNames(data) // Ensure ipo details are present if join was missing
 
-  // Ensure ipo details are present if join was missing
   const ipoObj = Array.isArray(data.ipos) ? data.ipos[0] : data.ipos
   if (!ipoObj?.ipo_name && data.ipo_id) {
     try {
@@ -399,9 +452,8 @@ export async function getUserProfitLossSummary(userId = null) {
       'RPC get_user_profit_loss_summary failed, using fallback:',
       err,
     )
-  }
+  } // Reconcile / ensure total_profit & net_profit match user_ipo_profits table directly
 
-  // Reconcile / ensure total_profit & net_profit match user_ipo_profits table directly
   try {
     let query = supabase.from('user_ipo_profits').select('total_profit')
     if (userId) query = query.eq('user_id', userId)
@@ -438,9 +490,8 @@ export async function getUserProfitLossSummary(userId = null) {
     }
   } catch (err) {
     console.warn('Error reading user_ipo_profits directly:', err)
-  }
+  } // Reconcile distinct IPO counts from ipo_participations
 
-  // Reconcile distinct IPO counts from ipo_participations
   try {
     let partQuery = supabase
       .from('ipo_participations')
@@ -504,11 +555,18 @@ export async function getAdminIpos({
   search = '',
   sortBy = 'created_at',
   sortAsc = false,
+  includeParticipantCount = false,
 } = {}) {
   const from = (page - 1) * pageSize
+  const columns = '*, profiles!created_by(username, full_name)'
   let query = supabase
     .from('ipos')
-    .select('*, profiles!created_by(username, full_name)', { count: 'exact' })
+    .select(
+      includeParticipantCount
+        ? columns + ', ipo_participations(count)'
+        : columns,
+      { count: 'exact' },
+    )
   if (status) query = query.eq('status', status)
   if (search)
     query = query.or(`ipo_name.ilike.%${search}%,ipo_code.ilike.%${search}%`)
@@ -603,8 +661,7 @@ function buildIpoDetailsPayload(ipoId, ipoName, details) {
     lot_size: details.lot_size ?? null,
     min_investment: details.min_investment ?? null,
     issue_size: details.issue_size || null,
-    fresh_issue:
-      details.fresh_issue !== undefined ? details.fresh_issue : null,
+    fresh_issue: details.fresh_issue !== undefined ? details.fresh_issue : null,
     ofs_percentage: details.ofs_percentage ?? null,
     ofs_shares: details.ofs_shares ?? null,
     pre_issue_shares: details.pre_issue_shares ?? null,
@@ -670,9 +727,8 @@ export async function createIpoWithDetails({
     if (err.code !== '42883' && !err.message?.includes('does not exist')) {
       throw err
     }
-  }
+  } // 2. Fallback: manual sequential write if RPC has not been executed yet
 
-  // 2. Fallback: manual sequential write if RPC has not been executed yet
   const { data: ipo, error: ipoErr } = await supabase
     .from('ipos')
     .insert({
@@ -747,6 +803,12 @@ export async function updateIpoWithDetails({
 }
 
 export async function getIpoWithDetails(ipoId) {
+  // Public archive visitors may lack direct access to the closed IPO's details.
+  const { data: published, error: directoryError } = await supabase
+    .rpc('get_public_ipo_directory', { p_ipo_id: ipoId })
+    .maybeSingle()
+  if (!directoryError && published) return published
+
   const { data: ipo, error: ipoError } = await supabase
     .from('ipos')
     .select('*, profiles!created_by(username, full_name)')
@@ -783,6 +845,13 @@ export async function updateIpoStatus(ipoId, status) {
     .single()
   if (error) throw error
   return data
+}
+
+export async function completeIpoWithoutApplications(ipoId) {
+  const { error } = await supabase.rpc('complete_ipo_without_applications', {
+    p_ipo_id: ipoId,
+  })
+  if (error) throw error
 }
 
 export async function updateIpo(ipoId, updates) {
@@ -860,6 +929,43 @@ export async function setIpoAdminParticipation(ipoId, include) {
   }
   if (data?.success === false)
     throw new Error(data.error || 'Could not update admin participation.')
+  return data
+}
+
+/**
+ * Admin: add many participants to an IPO at once. Each becomes their own INVESTOR application
+ * (investor = applied from = the user). All or nothing. Backed by admin_bulk_add_ipo_participations
+ * (migration 020).
+ *
+ * @param {string} ipoId
+ * @param {Array<{user_id: string, amount: number, application_number: string}>} rows
+ * @returns {Promise<{added: number}>}
+ */
+export async function bulkAddIpoParticipants(ipoId, rows) {
+  const { data, error } = await supabase.rpc(
+    'admin_bulk_add_ipo_participations',
+    {
+      p_ipo_id: ipoId,
+      p_rows: rows,
+    },
+  )
+  if (error) {
+    if (
+      error.code === 'PGRST202' ||
+      /could not find the function/i.test(error.message || '')
+    ) {
+      throw new Error(
+        'Bulk add needs database migration 020. Run supabase/migrations/020_admin_bulk_add_participants.sql in the Supabase SQL editor.',
+      )
+    }
+    throw error
+  }
+  if (data?.success === false) {
+    const detail = (data.errors ?? [])
+      .map((e) => `row ${e.row}: ${e.error}`)
+      .join(' ')
+    throw new Error([data.error, detail].filter(Boolean).join(' '))
+  }
   return data
 }
 
@@ -980,8 +1086,7 @@ export async function getAssignableUsers() {
       .order('full_name')
     if (!error) return data ?? []
     lastError = error
-  }
-  // Last resort: the names-only list the Apply page uses
+  } // Last resort: the names-only list the Apply page uses
   try {
     return (await getRegisteredUsers()).map((u) => ({
       ...u,
@@ -1085,13 +1190,16 @@ export async function recordSettlementRun({
   return null
 }
 
-export async function getLatestSettlementRun(ipoId) {
+export async function getLatestSettlementRun(ipoId, publishedOnly = false) {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('ipo_settlement_runs')
       .select('*')
       .eq('ipo_id', ipoId)
+    if (publishedOnly) query = query.eq('status', 'PUBLISHED')
+    const { data, error } = await query
       .order('published_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(1)
       .maybeSingle()
     if (!error && data) return data
@@ -1138,7 +1246,7 @@ export async function getIpoSettlementReport(ipoId) {
   const [participants, results, run] = await Promise.all([
     getIpoParticipants(ipoId),
     getIpoResultReport(ipoId),
-    getLatestSettlementRun(ipoId),
+    getLatestSettlementRun(ipoId, true),
   ])
   return { participants, results, run }
 }
@@ -1217,9 +1325,8 @@ export async function getUserActivityHistory({
   search = '',
   actionFilter = null,
 } = {}) {
-  const from = (page - 1) * pageSize
+  const from = (page - 1) * pageSize // 1. Try querying public.user_activity_logs
 
-  // 1. Try querying public.user_activity_logs
   try {
     let query = supabase
       .from('user_activity_logs')
@@ -1273,9 +1380,8 @@ export async function getUserActivityHistory({
       'user_activity_logs table query failed, using synthetic fallback:',
       err,
     )
-  }
+  } // 2. Fallback: synthesize history events from profiles table if table not yet migrated
 
-  // 2. Fallback: synthesize history events from profiles table if table not yet migrated
   try {
     const { data: profiles, error: pError } = await supabase
       .from('profiles')
@@ -1303,9 +1409,8 @@ export async function getUserActivityHistory({
         created_at: p.created_at,
         user: p,
         actor: null,
-      })
+      }) // Approval Event (if approved after creation)
 
-      // Approval Event (if approved after creation)
       if (p.is_approved && p.approved_at) {
         const createTime = new Date(p.created_at).getTime()
         const approveTime = new Date(p.approved_at).getTime()
@@ -1321,9 +1426,8 @@ export async function getUserActivityHistory({
             actor: null,
           })
         }
-      }
+      } // Inactive Event
 
-      // Inactive Event
       if (!p.is_active && p.updated_at) {
         syntheticLogs.push({
           id: `deactivated-${p.id}`,
@@ -1336,9 +1440,8 @@ export async function getUserActivityHistory({
           actor: null,
         })
       }
-    }
+    } // Sort descending by created_at (latest to old)
 
-    // Sort descending by created_at (latest to old)
     syntheticLogs.sort(
       (a, b) => new Date(b.created_at) - new Date(a.created_at),
     )
@@ -1382,6 +1485,73 @@ export async function getUserActivityHistory({
   }
 }
 
+/**
+ * Admin edit of a user's profile: full name, username and PAN.
+ * Email is not editable here because it is also the login email (stored in Supabase Auth).
+ * Throws an Error with a readable message (e.g. username already taken).
+ */
+export async function adminUpdateUserProfile(
+  userId,
+  { fullName, username, panNumber },
+  actorId = null,
+) {
+  const changes = {
+    full_name: fullName,
+    username,
+    pan_number: panNumber || null,
+  }
+  const { data: before } = await supabase
+    .from('profiles')
+    .select('full_name, username, pan_number')
+    .eq('id', userId)
+    .single()
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(changes)
+    .eq('id', userId)
+    .select()
+    .single()
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error(
+        `Username "${username}" is already taken by another user.`,
+      )
+    }
+    if (error.code === '23514') {
+      throw new Error('PAN format is invalid (e.g. ABCDE1234F).')
+    }
+    if (error.code === 'PGRST116') {
+      throw new Error(
+        'Not allowed to update this user (admin access required).',
+      )
+    }
+    throw new Error(error.message || 'Could not update the user profile.')
+  }
+
+  const changed = Object.keys(changes).filter(
+    (k) => (before?.[k] ?? null) !== (data?.[k] ?? null),
+  )
+  if (changed.length) {
+    const labels = {
+      full_name: 'Name',
+      username: 'Username',
+      pan_number: 'PAN',
+    }
+    await logUserActivity({
+      userId,
+      actorId,
+      actionType: 'PROFILE_UPDATED',
+      actionTitle: 'User Profile Edited',
+      details: changed
+        .map((k) => `${labels[k]}: ${before?.[k] || '—'} → ${data?.[k] || '—'}`)
+        .join('; '),
+      metadata: { before, after: changes },
+    })
+  }
+  return data
+}
+
 export async function toggleUserActive(userId, isActive) {
   const { data, error } = await supabase
     .from('profiles')
@@ -1389,9 +1559,8 @@ export async function toggleUserActive(userId, isActive) {
     .eq('id', userId)
     .select()
     .single()
-  if (error) throw error
+  if (error) throw error // Log user status change
 
-  // Log user status change
   await logUserActivity({
     userId,
     actionType: isActive ? 'ACTIVATED' : 'DEACTIVATED',
@@ -1412,9 +1581,8 @@ export async function toggleUserActive(userId, isActive) {
 }
 
 export async function adminSetUserApproval(userId, status) {
-  let result = null
+  let result = null // 1. Try RPC admin_set_user_approval
 
-  // 1. Try RPC admin_set_user_approval
   try {
     const { data, error } = await supabase.rpc('admin_set_user_approval', {
       p_user_id: userId,
@@ -1426,9 +1594,8 @@ export async function adminSetUserApproval(userId, status) {
       'RPC admin_set_user_approval failed, using direct update:',
       err,
     )
-  }
+  } // 2. Direct update fallback
 
-  // 2. Direct update fallback
   if (!result) {
     const isApproved = status === 'APPROVED'
     const { data, error } = await supabase
@@ -1443,9 +1610,8 @@ export async function adminSetUserApproval(userId, status) {
       .single()
     if (error) throw error
     result = { success: true, user: data }
-  }
+  } // Log approval action
 
-  // Log approval action
   const isApproved = status === 'APPROVED'
   const isRejected = status === 'REJECTED'
   await logUserActivity({
@@ -1480,9 +1646,8 @@ export async function adminCreateUser({
 }) {
   const cleanEmail = email.trim().toLowerCase()
   const cleanUsername = username.trim().toLowerCase()
-  const cleanFullName = fullName.trim()
+  const cleanFullName = fullName.trim() // 1. Pre-validation for duplicate username or email
 
-  // 1. Pre-validation for duplicate username or email
   try {
     const { data: existingUser } = await supabase
       .from('profiles')
@@ -1500,11 +1665,10 @@ export async function adminCreateUser({
     }
   } catch {
     // Continue
-  }
-
-  // 2. Primary: Create user via isolated Supabase client using official GoTrue Auth API
+  } // 2. Primary: Create user via isolated Supabase client using official GoTrue Auth API
   // This guarantees full GoTrue schema integrity (tokens, password encryption, auth.identities)
   // preventing 500 "Database error querying schema" on login, without signing out the current admin.
+
   try {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
     const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -1545,9 +1709,8 @@ export async function adminCreateUser({
         approval_status: 'APPROVED',
         approved_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      })
+      }) // Log in user activity history
 
-      // Log in user activity history
       await logUserActivity({
         userId: newUserId,
         actionType: 'CREATED_AND_APPROVED',
@@ -1570,8 +1733,7 @@ export async function adminCreateUser({
       }
     }
   } catch (authErr) {
-    console.warn('Isolated auth.signUp error, falling back to RPC:', authErr)
-    // 3. Fallback: Try RPC admin_create_user
+    console.warn('Isolated auth.signUp error, falling back to RPC:', authErr) // 3. Fallback: Try RPC admin_create_user
     try {
       const { data, error } = await supabase.rpc('admin_create_user', {
         p_email: cleanEmail,
@@ -1609,20 +1771,7 @@ export async function getAdminUserDetail(userId) {
     .single()
   if (error) throw error
 
-  const [summary, partData, profitDetail] = await Promise.allSettled([
-    getUserProfitLossSummary(userId),
-    getUserParticipatedIpos({ page: 1, pageSize: 100, userId }),
-    getUserIpoProfitDetail(userId),
-  ])
-
-  return {
-    profile,
-    summary: summary.status === 'fulfilled' ? summary.value : null,
-    participations:
-      partData.status === 'fulfilled' ? (partData.value?.data ?? []) : [],
-    profitDetail:
-      profitDetail.status === 'fulfilled' ? (profitDetail.value ?? []) : [],
-  }
+  return { profile }
 }
 
 // ---- INVESTOR SELECTION (for Apply form Account Holder dropdown) ----
@@ -1641,9 +1790,8 @@ export async function getUserIpoProfitDetail(userId = null) {
   }
   if (!res.error && res.data && res.data.length > 0) {
     return res.data
-  }
+  } // Fallback: direct query from user_ipo_profits table with ipos join
 
-  // Fallback: direct query from user_ipo_profits table with ipos join
   try {
     let query = supabase.from('user_ipo_profits')
       .select(`ipo_id, investor_share, account_holder_share, total_profit,
@@ -1664,6 +1812,37 @@ export async function getUserIpoProfitDetail(userId = null) {
     console.error('Fallback profit detail error:', err)
     return []
   }
+}
+
+/**
+ * Tax per IPO for a user: { [ipo_id]: tax }. Counts tax only on applications where the user is the
+ * investor (the person who contributed the money) - the same rule as 'total_tax' in
+ * get_user_profit_loss_summary, so the per-IPO figures add up to the Total Tax Paid card.
+ */
+export async function getUserIpoTaxByIpo(userId) {
+  if (!userId) return {}
+  const { data, error } = await supabase
+    .from('ipo_participations')
+    .select('ipo_id, user_id, investor_user_id, ipo_results(tax_amount)')
+    .or(`user_id.eq.${userId},investor_user_id.eq.${userId}`)
+  if (error) {
+    console.warn('getUserIpoTaxByIpo error:', error.message)
+    return {}
+  }
+  const taxByIpo = {}
+  for (const p of data ?? []) {
+    if ((p.investor_user_id ?? p.user_id) !== userId) continue
+    const results = Array.isArray(p.ipo_results)
+      ? p.ipo_results
+      : p.ipo_results
+        ? [p.ipo_results]
+        : []
+    for (const r of results) {
+      const tax = Number(r?.tax_amount ?? 0)
+      if (tax) taxByIpo[p.ipo_id] = (taxByIpo[p.ipo_id] ?? 0) + tax
+    }
+  }
+  return taxByIpo
 }
 
 // ---- IPO NEWS & CALENDAR (migration 018) ----
@@ -1796,8 +1975,6 @@ function throwListingPerformanceError(error) {
   throw error
 }
 
-const firstOf = (value) => (Array.isArray(value) ? value[0] : value) ?? null
-
 /**
  * Public: the Listing Performance rows for Home, newest listing first (listed IPOs, plus any with admin data).
  * Each row: ipo_id, ipo_code, ipo_name, listing_date, issue_price, list_price, listing_gain_percent (as typed by
@@ -1811,41 +1988,31 @@ export async function getPublicListingPerformance({ limit = 50 } = {}) {
   return data ?? []
 }
 
-/**
- * Admin: every published IPO with its listing date, issue price (from the IPO details) and the performance an
- * admin has entered so far. `hasRecord` tells whether a performance row exists.
- */
-export async function getAdminListingPerformance() {
-  const { data, error } = await supabase
-    .from('ipos')
-    .select(
-      `id, ipo_code, ipo_name, status, start_date, end_date,
-      ipo_details(listing_date, cutoff_price, max_price),
-      ipo_listing_performance(list_price, listing_gain_percent, subscription_times, day3_performance_percent, updated_at)`,
+export async function getAdminPeriod(params) {
+  const rpc = params.p_user_id
+    ? 'get_admin_user_period'
+    : 'get_admin_ipo_period'
+  const { data, error } = await supabase.rpc(rpc, params)
+  if (
+    error?.code === '42703' &&
+    error.message?.includes('completed_without_applications')
+  ) {
+    throw new Error(
+      'Run 021_complete_ipo_without_applications.sql in the Supabase SQL Editor for this project, then retry.',
     )
-    .not('status', 'in', '("DRAFT","CANCELLED")')
-    .order('created_at', { ascending: false })
-  if (error) throwListingPerformanceError(error)
-
-  return (data ?? []).map((row) => {
-    const details = firstOf(row.ipo_details)
-    const perf = firstOf(row.ipo_listing_performance)
-    return {
+  }
+  if (error?.code === 'PGRST202')
+    throw new Error('Run Supabase migration 024 to enable admin reports.')
+  if (error) throw error
+  if (['performance', 'choices'].includes(params.p_view)) {
+    data.rows = data.rows.map((row) => ({
+      ...row,
+      ...row.performance,
       ipo_id: row.id,
-      ipo_code: row.ipo_code,
-      ipo_name: row.ipo_name,
-      status: row.status,
-      end_date: row.end_date,
-      listing_date: details?.listing_date ?? null,
-      issue_price: issuePriceOf(details),
-      hasRecord: Boolean(perf),
-      list_price: perf?.list_price ?? null,
-      listing_gain_percent: perf?.listing_gain_percent ?? null,
-      subscription_times: perf?.subscription_times ?? null,
-      day3_performance_percent: perf?.day3_performance_percent ?? null,
-      updated_at: perf?.updated_at ?? null,
-    }
-  })
+      issue_price: issuePriceOf(row),
+    }))
+  }
+  return data
 }
 
 /** Admin: add or change the performance of one IPO. `payload` comes from buildPerformancePayload(). */

@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useAdminReport } from '../../hooks/useAdminReport'
+import {
+  AdminReportControls,
+  ScheduleLink,
+} from '../../components/admin/AdminReportControls'
+import { ReportPagination } from '../../components/ReportControls'
 import {
   deleteListingPerformance,
-  getAdminListingPerformance,
   saveListingPerformance,
 } from '../../services/ipoService'
 import { formatDate } from '../../utils/formatters'
@@ -23,14 +28,14 @@ import {
   ADMIN_INPUT,
   ADMIN_TH,
 } from '../../utils/adminUi'
-const byListingDateDesc = (a, b) =>
-  (b.listing_date ?? '').localeCompare(a.listing_date ?? '') ||
-  a.ipo_name.localeCompare(b.ipo_name)
+
 const LABEL = 'block text-sm font-semibold text-slate-700 mb-1.5'
 const ERROR_MSG = 'mt-1.5 text-xs text-rose-600'
 const HELPER_MSG = 'mt-1.5 text-xs text-slate-400 leading-normal'
+
 const inputClass = (hasError) =>
   `${ADMIN_INPUT} ${hasError ? '!border-rose-400 focus:!ring-rose-500 focus:!border-rose-500' : ''}`
+
 /** Emerald / rose text for a positive / negative figure (emerald admin theme). */
 function gainClass(value) {
   const n = toNumber(value)
@@ -39,6 +44,7 @@ function gainClass(value) {
     ? 'text-emerald-600 font-semibold'
     : 'text-rose-600 font-semibold'
 }
+
 /**
  * /admin/listing-performance - enter, edit and delete the figures shown in the Home page's
  * "IPO Listing Performance" table. List date and issue price are read from the IPO and cannot be edited here.
@@ -51,51 +57,34 @@ export default function AdminListingPerformance() {
   const [apiError, setApiError] = useState('')
   const [notice, setNotice] = useState('')
   const [deletingId, setDeletingId] = useState(null)
-  const [reloadTick, setReloadTick] = useState(0)
-  // The last answer, tagged with the read it belongs to; while a fresh read is pending we are loading.
-  const [result, setResult] = useState({ key: null, rows: [], error: '' })
-  useEffect(() => {
-    let isMounted = true
-    getAdminListingPerformance()
-      .then((rows) => {
-        if (isMounted) setResult({ key: reloadTick, rows, error: '' })
-      })
-      .catch((err) => {
-        if (isMounted)
-          setResult({
-            key: reloadTick,
-            rows: [],
-            error: err?.message || 'Failed to load the IPOs.',
-          })
-      })
-    return () => {
-      isMounted = false
-    }
-  }, [reloadTick])
-  const { rows, error: listError } = result
-  const loading = result.key !== reloadTick
-  const reloadList = () => setReloadTick((t) => t + 1)
-  const records = useMemo(
-    () => rows.filter((r) => r.hasRecord).sort(byListingDateDesc),
-    [rows],
-  )
-  const choices = useMemo(
-    () => rows.filter((r) => !r.hasRecord).sort(byListingDateDesc),
-    [rows],
-  )
-  const selected = rows.find((r) => r.ipo_id === form.ipoId) ?? null
+  const model = useAdminReport('performance')
+  const pending = useAdminReport('choices')
+  const records = model.report?.rows ?? []
+  const choices = pending.report?.rows ?? []
+  const [selected, setSelected] = useState(null)
+  const loading = model.loading
+
+  const reloadList = () => {
+    model.retry()
+    pending.retry()
+  }
+
   const setField = (field) => (e) => {
     setForm((f) => ({ ...f, [field]: e.target.value }))
     setErrors((prev) => ({ ...prev, [field]: '', form: '' }))
     setApiError('')
   }
+
   const resetForm = () => {
+    setSelected(null)
     setForm(emptyPerformanceForm())
     setEditing(false)
     setErrors({})
     setApiError('')
   }
+
   const startEdit = (row) => {
+    setSelected(row)
     setForm(performanceToForm(row))
     setEditing(true)
     setErrors({})
@@ -103,6 +92,7 @@ export default function AdminListingPerformance() {
     setNotice('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setApiError('')
@@ -128,6 +118,7 @@ export default function AdminListingPerformance() {
       setSaving(false)
     }
   }
+
   const handleDelete = async (row) => {
     if (
       !window.confirm(
@@ -149,6 +140,7 @@ export default function AdminListingPerformance() {
       setDeletingId(null)
     }
   }
+
   // The gain the Home page will show for what is typed in the form
   const preview = selected
     ? resolveListingGain({
@@ -157,8 +149,10 @@ export default function AdminListingPerformance() {
         issue_price: selected.issue_price,
       })
     : { value: null, calculated: true }
+
   const errorBox =
     'flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800'
+
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-fade-in">
       <header className="space-y-1.5">
@@ -171,24 +165,30 @@ export default function AdminListingPerformance() {
           “IPO Listing Performance” table on the Home page.
         </p>
       </header>
+
       {notice && (
         <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <span>✓</span>
           <span>{notice}</span>
         </div>
       )}
+
       {apiError && (
         <div className={errorBox}>
           <span> </span>
           <span>{apiError}</span>
         </div>
       )}
-      {listError && (
+
+      {pending.error && (
         <div className={errorBox}>
-          <span> </span>
-          <span>{listError}</span>
+          {pending.error}
+          <button onClick={pending.retry} className="underline">
+            Try again
+          </button>
         </div>
       )}
+
       {/* Add / edit form */}
       <section className={`${ADMIN_CARD} overflow-hidden`}>
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -201,6 +201,7 @@ export default function AdminListingPerformance() {
             </span>
           )}
         </div>
+
         <form onSubmit={handleSubmit} noValidate className="p-6 space-y-5">
           {errors.form && (
             <div className={errorBox}>
@@ -208,6 +209,24 @@ export default function AdminListingPerformance() {
               <span>{errors.form}</span>
             </div>
           )}
+
+          {!editing && (
+            <div className="space-y-1">
+              <label htmlFor="lp-search" className={LABEL}>
+                Awaiting figures · All years ({pending.total})
+              </label>
+              <input
+                id="lp-search"
+                type="search"
+                value={pending.search}
+                className={ADMIN_INPUT}
+                placeholder="Find an IPO by name or code"
+                onChange={(e) => pending.selectSearch(e.target.value)}
+              />
+              {pending.total > 20 && <ReportPagination model={pending} />}
+            </div>
+          )}
+
           <div>
             <label htmlFor="lp-ipo" className={LABEL}>
               IPO <span className="text-rose-500">*</span>
@@ -215,22 +234,28 @@ export default function AdminListingPerformance() {
             <select
               id="lp-ipo"
               value={form.ipoId}
-              onChange={setField('ipoId')}
-              disabled={saving || editing || loading}
+              onChange={(e) => {
+                setSelected(
+                  choices.find((row) => row.ipo_id === e.target.value) ?? null,
+                )
+                setField('ipoId')(e)
+              }}
+              disabled={saving || editing || pending.loading}
               className={inputClass(errors.ipoId)}
             >
               <option value="">
-                {loading
+                {pending.loading
                   ? 'Loading IPOs…'
                   : choices.length || editing
                     ? 'Choose an IPO…'
-                    : 'Every IPO already has performance entered'}
+                    : 'No IPOs match this search'}
               </option>
-              {editing && selected && (
-                <option value={selected.ipo_id}>
-                  {selected.ipo_name} ({selected.ipo_code})
-                </option>
-              )}
+              {selected &&
+                !choices.some((row) => row.ipo_id === selected.ipo_id) && (
+                  <option value={selected.ipo_id}>
+                    {selected.ipo_name} ({selected.ipo_code})
+                  </option>
+                )}
               {choices.map((r) => (
                 <option key={r.ipo_id} value={r.ipo_id}>
                   {r.ipo_name} ({r.ipo_code}) —{' '}
@@ -240,8 +265,12 @@ export default function AdminListingPerformance() {
                 </option>
               ))}
             </select>
+            {selected && !selected.listing_date && (
+              <ScheduleLink ipo={selected} />
+            )}
             {errors.ipoId && <p className={ERROR_MSG}>{errors.ipoId}</p>}
           </div>
+
           {selected && (
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
               <div>
@@ -278,6 +307,7 @@ export default function AdminListingPerformance() {
               </div>
             </dl>
           )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label htmlFor="lp-list-price" className={LABEL}>
@@ -299,6 +329,7 @@ export default function AdminListingPerformance() {
                 <p className={ERROR_MSG}>{errors.listPrice}</p>
               )}
             </div>
+
             <div>
               <label htmlFor="lp-gain" className={LABEL}>
                 Listing gain (%){' '}
@@ -336,6 +367,7 @@ export default function AdminListingPerformance() {
                 </p>
               )}
             </div>
+
             <div>
               <label htmlFor="lp-subscription" className={LABEL}>
                 Subscription (times)
@@ -358,9 +390,10 @@ export default function AdminListingPerformance() {
                 <p className={HELPER_MSG}>Shown as, for example, 69.43x.</p>
               )}
             </div>
+
             <div>
               <label htmlFor="lp-day3" className={LABEL}>
-                Day 3 performance (%)
+                Day 3 GMP %
               </label>
               <input
                 id="lp-day3"
@@ -378,10 +411,11 @@ export default function AdminListingPerformance() {
               )}
             </div>
           </div>
+
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
-              disabled={saving || loading}
+              disabled={saving || pending.loading}
               className={`${ADMIN_BTN_PRIMARY} flex-1 sm:flex-none`}
             >
               {saving ? (
@@ -408,23 +442,26 @@ export default function AdminListingPerformance() {
           </div>
         </form>
       </section>
-      {/* Saved performance */}
+
+      <AdminReportControls model={model} />
+
       <section className={`${ADMIN_CARD} overflow-hidden`}>
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900 tracking-tight">
             Entered performance
           </h2>
           <span className="text-xs font-semibold text-slate-400 tracking-wide">
-            {records.length} IPO{records.length === 1 ? '' : 's'}
+            {model.total} IPO{model.total === 1 ? '' : 's'}
           </span>
         </div>
-        {loading && rows.length === 0 ? (
+
+        {loading ? (
           <div className="flex justify-center py-12">
             <span className="spinner w-8 h-8 text-emerald-600" />
           </div>
         ) : records.length === 0 ? (
           <p className="text-center text-sm text-slate-500 py-10">
-            Nothing entered yet. Add the first IPO above.
+            No saved performance matches these filters.
           </p>
         ) : (
           <div
@@ -452,7 +489,7 @@ export default function AdminListingPerformance() {
                     Subscription
                   </th>
                   <th scope="col" className={`${ADMIN_TH} !px-4`}>
-                    Day 3
+                    Day 3 GMP %
                   </th>
                   <th scope="col" className={`${ADMIN_TH} text-right`}>
                     Actions
@@ -481,7 +518,11 @@ export default function AdminListingPerformance() {
                         </div>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap text-slate-600">
-                        {formatDate(row.listing_date)}
+                        {row.listing_date ? (
+                          formatDate(row.listing_date)
+                        ) : (
+                          <ScheduleLink ipo={row} />
+                        )}
                       </td>
                       <td className="py-4 px-4 text-slate-700 font-medium">
                         {formatPrice(row.issue_price)}
@@ -493,7 +534,6 @@ export default function AdminListingPerformance() {
                         {formatSignedPercent(gain.value)}
                         {gain.value !== null && gain.calculated && (
                           <span className="ml-0.5 text-xs font-normal text-slate-400">
-                            {' '}
                             calc.
                           </span>
                         )}
@@ -537,6 +577,7 @@ export default function AdminListingPerformance() {
             </table>
           </div>
         )}
+        <ReportPagination model={model} />
       </section>
     </div>
   )

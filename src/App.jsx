@@ -19,6 +19,7 @@ import UserLayout from './layouts/UserLayout'
 import AdminLayout from './layouts/AdminLayout'
 
 import Home from './pages/public/Home'
+import CompletedIpos from './pages/public/CompletedIpos'
 import IpoNews from './pages/public/IpoNews'
 import IpoCalendarPage from './pages/public/IpoCalendarPage'
 import PublicIpoDetails from './pages/public/PublicIpoDetails'
@@ -43,6 +44,7 @@ import IpoDetails from './pages/admin/ipos/IpoDetails'
 import ImportResults from './pages/admin/ipos/ImportResults'
 import AutomatedSettlement from './pages/admin/ipos/AutomatedSettlement'
 import AdminUsers from './pages/admin/Users'
+import SecurityDeposits from './pages/admin/SecurityDeposits'
 import UserDetails from './pages/admin/UserDetails'
 import CreateUser from './pages/admin/CreateUser'
 import AdminReports from './pages/admin/Reports'
@@ -64,9 +66,8 @@ function AuthLinkRedirect() {
     if (location.pathname === '/reset-password') return
     const url = window.location.hash + window.location.search
     const isRecovery = isPasswordRecovery || /[#&?]type=recovery\b/.test(url)
-    const isExpired = /[#&?](?:error_code=otp_expired|error=access_denied)\b/.test(
-      url,
-    )
+    const isExpired =
+      /[#&?](?:error_code=otp_expired|error=access_denied)\b/.test(url)
     if (isRecovery || isExpired) {
       navigate(
         {
@@ -97,6 +98,7 @@ export default function App() {
             <Route path="/news" element={<IpoNews />} />
             <Route path="/calendar" element={<IpoCalendarPage />} />
             <Route path="/ipos/:ipoId" element={<PublicIpoDetails />} />
+            <Route path="/completed-ipos/:year?" element={<CompletedIpos />} />
             <Route
               path="/login"
               element={
@@ -123,10 +125,8 @@ export default function App() {
             />
             <Route path="/reset-password" element={<ResetPassword />} />
           </Route>
-
           {/* STANDALONE STATUS ROUTES */}
           <Route path="/pending-approval" element={<PendingApproval />} />
-
           {/* USER */}
           <Route
             path="/user"
@@ -145,7 +145,6 @@ export default function App() {
             <Route path="profit-loss" element={<ProfitLoss />} />
             <Route path="profile" element={<UserProfile />} />
           </Route>
-
           {/* ADMIN */}
           <Route
             path="/admin"
@@ -170,6 +169,7 @@ export default function App() {
               element={<AutomatedSettlement />}
             />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="security-deposits" element={<SecurityDeposits />} />
             <Route path="users/create" element={<CreateUser />} />
             <Route path="users/:userId" element={<UserDetails />} />
             <Route path="reports" element={<AdminReports />} />
@@ -179,7 +179,6 @@ export default function App() {
               element={<AdminListingPerformance />}
             />
           </Route>
-
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>

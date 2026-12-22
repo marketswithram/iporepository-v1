@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getOpenIpos } from '../services/ipoService'
 import Brand from '../components/brand/Brand'
+
 function DummyAvatar({ name, size = 'md' }) {
   const initials =
     (name || 'User')
@@ -25,6 +26,7 @@ function DummyAvatar({ name, size = 'md' }) {
     </div>
   )
 }
+
 function Sidebar({ onClose, openCount = 3 }) {
   const { profile, signOut, isAdmin } = useAuth()
   const navigate = useNavigate()
@@ -169,6 +171,23 @@ function Sidebar({ onClose, openCount = 3 }) {
               </>
             )}
           </NavLink>
+          <Link
+            to="/completed-ipos"
+            onClick={onClose}
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium"
+          >
+            <svg
+              className="w-4 h-4 shrink-0 text-slate-400"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6" />
+            </svg>
+            Completed IPOs
+          </Link>
           {/* IPO History */}
           <NavLink
             to="/user/history"
@@ -328,10 +347,12 @@ function Sidebar({ onClose, openCount = 3 }) {
     </aside>
   )
 }
+
 export default function UserLayout() {
   const [open, setOpen] = useState(false)
   const [openIposCount, setOpenIposCount] = useState(0)
   const { profile } = useAuth()
+
   useEffect(() => {
     getOpenIpos()
       .then((ipos) => {
@@ -339,10 +360,12 @@ export default function UserLayout() {
       })
       .catch(() => {})
   }, [])
+
   const fullName = profile?.full_name || 'Satish Kumar'
   const shortName =
     fullName.split(' ')[0] +
     (fullName.split(' ')[1] ? ` ${fullName.split(' ')[1][0]}.` : '')
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row antialiased bg-[#F8FAFC] selection:bg-emerald-100 selection:text-emerald-900 font-jakarta text-slate-900">
       {/* Desktop Sidebar */}

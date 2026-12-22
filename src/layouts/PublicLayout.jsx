@@ -3,25 +3,29 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getInitials } from '../utils/formatters'
 import Brand from '../components/brand/Brand'
+
 // Items with an `id` scroll to that section of the Home page. Items with a `to` open their own page
 // (and, on the Home page, are highlighted while their section - the same `id` - is on screen).
 const NAV_ITEMS = [
   { id: 'hero', label: 'Home' },
   { id: 'ipos', label: 'IPOs' },
+  { to: '/completed-ipos', label: 'Completed IPOs' },
   { id: 'news', to: '/news', label: 'IPO News' },
   { id: 'calendar', to: '/calendar', label: 'IPO Calendar' },
   { id: 'about', to: '/about', label: 'About' },
 ]
+
 // Home page sections that are tracked while scrolling, bottom-most first.
 // 'listing-performance' has no menu item; it is tracked so no other item stays highlighted while it is on screen.
 const SPY_SECTIONS = ['listing-performance', 'calendar', 'news', 'ipos', 'hero']
+
 function Navbar() {
   const { isAuthenticated, isAdmin, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [open, setOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState('hero')
-  // Track active section on scroll when on home page
+  const [activeSection, setActiveSection] = useState('hero') // Track active section on scroll when on home page
+
   useEffect(() => {
     if (location.pathname !== '/') {
       setActiveSection('')
@@ -45,6 +49,7 @@ function Navbar() {
     checkActiveSection()
     return () => window.removeEventListener('scroll', checkActiveSection)
   }, [location.pathname])
+
   const scrollToSection = (id) => {
     setOpen(false)
     if (location.pathname === '/') {
@@ -66,9 +71,11 @@ function Navbar() {
       }
     }
   }
+
   const renderNavItem = (item, mobile) => {
     const isActive = item.to
       ? location.pathname === item.to ||
+        location.pathname.startsWith(item.to + '/') ||
         (location.pathname === '/' && activeSection === item.id)
       : location.pathname === '/' && activeSection === item.id
     const className = mobile
@@ -103,6 +110,7 @@ function Navbar() {
       </button>
     )
   }
+
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-100 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-16">
@@ -115,7 +123,7 @@ function Navbar() {
             <Brand tone="light" />
           </button>
         </div>
-        <nav className="hidden md:flex items-center justify-center gap-1 lg:gap-3 shrink-0">
+        <nav className="hidden xl:flex items-center justify-center gap-1 shrink-0">
           {NAV_ITEMS.map((item) => renderNavItem(item, false))}
         </nav>
         <div className="flex-1 flex items-center justify-end gap-2">
@@ -134,7 +142,7 @@ function Navbar() {
                       {getInitials(profile?.full_name)}
                     </span>
                   </div>
-                  <span className="text-sm font-medium text-gray-700 hidden sm:block">
+                  <span className="text-sm font-medium text-gray-700 hidden sm:block max-w-28 truncate">
                     {profile?.username}
                   </span>
                 </button>
@@ -175,7 +183,9 @@ function Navbar() {
           )}
           <button
             onClick={() => setOpen(!open)}
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100"
+            aria-label="Toggle navigation"
+            aria-expanded={open}
+            className="xl:hidden p-2 rounded-lg hover:bg-gray-100"
           >
             <svg
               className="w-5 h-5"
@@ -203,7 +213,7 @@ function Navbar() {
         </div>
       </div>
       {open && (
-        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-2 animate-fade-in shadow-lg">
+        <div className="xl:hidden bg-white border-t border-gray-100 px-4 py-2 animate-fade-in shadow-lg">
           {NAV_ITEMS.map((item) => renderNavItem(item, true))}
           {isAuthenticated && (
             <Link
@@ -219,16 +229,20 @@ function Navbar() {
     </header>
   )
 }
+
 const FOOTER_LINKS = [
   { id: 'hero', label: 'Home' },
   { id: 'ipos', label: 'Available & Upcoming IPOs' },
+  { to: '/completed-ipos', label: 'Completed IPOs' },
   { to: '/news', label: 'IPO News' },
   { to: '/calendar', label: 'IPO Calendar' },
   { to: '/about', label: 'About' },
 ]
+
 function Footer() {
   const navigate = useNavigate()
   const location = useLocation()
+
   const scrollToSection = (id) => {
     if (location.pathname === '/') {
       if (id === 'hero') {
@@ -249,6 +263,7 @@ function Footer() {
       }
     }
   }
+
   return (
     <footer className="bg-[#0b1329] text-slate-300 pt-16 pb-12 border-t border-slate-800 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -325,6 +340,7 @@ function Footer() {
     </footer>
   )
 }
+
 export default function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] font-jakarta">

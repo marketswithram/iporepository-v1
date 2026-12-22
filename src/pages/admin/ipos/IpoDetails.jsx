@@ -24,9 +24,10 @@ import {
 } from '../../../utils/applicationRevert'
 import { fmtTimes } from '../../../utils/ipoDisplay'
 import EditApplicationModal from '../../../components/ipo/EditApplicationModal'
+import BulkAddParticipantsModal from '../../../components/ipo/BulkAddParticipantsModal'
 import EditIpoModal from '../../../components/ipo/EditIpoModal'
 import EditScheduleCard from '../../../components/ipo/EditScheduleCard'
-
+import NoOneAppliedButton from '../../../components/admin/NoOneAppliedButton'
 const STATUS_TRANSITIONS = {
   DRAFT: ['OPEN', 'CANCELLED'],
   OPEN: ['CLOSED', 'CANCELLED'],
@@ -35,7 +36,6 @@ const STATUS_TRANSITIONS = {
   COMPLETED: [],
   CANCELLED: [],
 }
-
 const STATUS_BTN_CLASS = {
   OPEN: 'btn bg-green-600 text-white hover:bg-green-700',
   CLOSED: 'btn bg-yellow-600 text-white hover:bg-yellow-700',
@@ -43,11 +43,9 @@ const STATUS_BTN_CLASS = {
   COMPLETED: 'btn bg-purple-600 text-white hover:bg-purple-700',
   CANCELLED: 'btn btn-danger',
 }
-
 export default function IpoDetails() {
   const { ipoId } = useParams()
   const { isAdmin } = useAuth()
-
   const [ipo, setIpo] = useState(null)
   const [participants, setParticipants] = useState([])
   const [tab, setTab] = useState('investors') // 'investors' | 'account_holders'
@@ -60,8 +58,8 @@ export default function IpoDetails() {
   const [revertingId, setRevertingId] = useState(null) // participation currently being reverted
   const [editing, setEditing] = useState(null) // participation open in the Edit popup
   const [editingIpo, setEditingIpo] = useState(false)
+  const [bulkAdding, setBulkAdding] = useState(false)
   const [notice, setNotice] = useState('')
-
   const load = useCallback(async () => {
     try {
       const [ipoData, parts] = await Promise.all([
@@ -77,12 +75,9 @@ export default function IpoDetails() {
       setLoading(false)
     }
   }, [ipoId])
-
   useEffect(() => {
     load()
-  }, [load])
-
-  // The schedule card saved new dates: show them here and tell the admin the calendar follows
+  }, [load]) // The schedule card saved new dates: show them here and tell the admin the calendar follows
   const handleScheduleSaved = ({ startDate, endDate, listingDate }) => {
     setIpo((prev) => ({
       ...prev,
@@ -96,7 +91,6 @@ export default function IpoDetails() {
     setError('')
     setNotice('Schedule updated. The IPO Calendar now shows the new dates.')
   }
-
   const handleStatusChange = async (newStatus) => {
     if (!window.confirm(`Change status to "${getIpoStatusLabel(newStatus)}"?`))
       return
@@ -109,9 +103,7 @@ export default function IpoDetails() {
     } finally {
       setStatusLoading(false)
     }
-  }
-
-  // The Edit popup saved: show the new list (the row may move between the two tabs) and say what changed
+  } // The Edit popup saved: show the new list (the row may move between the two tabs) and say what changed
   const handleEdited = async ({ message }) => {
     setEditing(null)
     setError('')
@@ -121,9 +113,7 @@ export default function IpoDetails() {
     } catch {
       /* keep the list we have */
     }
-  }
-
-  // The Edit popup was closed; reload the list when the application changed or vanished meanwhile
+  } // The Edit popup was closed; reload the list when the application changed or vanished meanwhile
   const closeEdit = async (refresh) => {
     setEditing(null)
     if (!refresh) return
@@ -132,9 +122,7 @@ export default function IpoDetails() {
     } catch {
       /* keep the list we have */
     }
-  }
-
-  // Revert one application: it disappears from the list and the user has to apply again from their portal
+  } // Revert one application: it disappears from the list and the user has to apply again from their portal
   const handleRevert = async (p) => {
     const person = `${p.profiles?.full_name ?? 'this user'} (@${p.profiles?.username ?? 'unknown'})`
     const message = [
@@ -146,7 +134,6 @@ export default function IpoDetails() {
       .filter(Boolean)
       .join('\n\n')
     if (!window.confirm(message)) return
-
     setRevertingId(p.id)
     setError('')
     setNotice('')
@@ -160,8 +147,7 @@ export default function IpoDetails() {
             : 'They can apply again once the IPO is set back to Open.'),
       )
     } catch (err) {
-      setError(err?.message ?? 'Failed to revert the application.')
-      // The row may already be gone (double click, another admin): show the real list
+      setError(err?.message ?? 'Failed to revert the application.') // The row may already be gone (double click, another admin): show the real list
       try {
         setParticipants(await getIpoParticipants(ipoId))
       } catch {
@@ -170,9 +156,7 @@ export default function IpoDetails() {
     } finally {
       setRevertingId(null)
     }
-  }
-
-  // Include / remove the default admin participant ("markets with ram")
+  } // Include / remove the default admin participant ("markets with ram")
   const handleToggleAdmin = async (include) => {
     setAdminToggling(true)
     setError('')
@@ -184,9 +168,7 @@ export default function IpoDetails() {
     } finally {
       setAdminToggling(false)
     }
-  }
-
-  /**
+  } /**
    * Generate the 11-column TSV for Excel pasting.
    * Columns: S.No | Investor Name | Amount Contributed | Applied From |
    *          Lots | Applied Amount | Allotted | Refund | Profit Share | Tax Reserve | Final Settlement
@@ -199,9 +181,7 @@ export default function IpoDetails() {
         setCopyMsg(' No participants found')
         setTimeout(() => setCopyMsg(''), 3000)
         return
-      }
-
-      // Header row
+      } // Header row
       const HEADERS = [
         'S.No',
         'Investor Name',
@@ -216,7 +196,6 @@ export default function IpoDetails() {
         'Final Settlement',
       ]
       const lines = [HEADERS.join('\t')]
-
       rows.forEach((r) => {
         const line = [
           r.serial,
@@ -233,7 +212,6 @@ export default function IpoDetails() {
         ].join('\t')
         lines.push(line)
       })
-
       const tsv = lines.join('\n')
       await navigator.clipboard.writeText(tsv)
       setCopyMsg(
@@ -247,21 +225,19 @@ export default function IpoDetails() {
       setCopying(false)
     }
   }
-
   if (loading)
     return (
       <div className="flex justify-center py-20">
-        <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        {' '}
+        <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />{' '}
       </div>
     )
   if (!ipo)
     return (
       <div className="alert-error max-w-lg mt-12">
-        {error || 'IPO not found.'}
+        {error || 'IPO not found.'}{' '}
       </div>
-    )
-
-  // The default admin participant is counted separately: total = investors + account holders + admin
+    ) // The default admin participant is counted separately: total = investors + account holders + admin
   const adminParticipant = participants.find((p) => p.is_admin_default)
   const investors = participants.filter(
     (p) => p.participation_type === 'INVESTOR' && !p.is_admin_default,
@@ -271,17 +247,19 @@ export default function IpoDetails() {
   )
   const totalParticipants =
     investors.length + accountHolders.length + (adminParticipant ? 1 : 0)
-  const adminLocked = ipo.status === 'COMPLETED' || ipo.status === 'CANCELLED'
-  const transitions = STATUS_TRANSITIONS[ipo.status] ?? []
-
-  // Edit / Revert buttons on every applicant row (both tabs). Both are locked once the IPO is Completed / Cancelled.
+  const adminLocked = ipo.status === 'COMPLETED' || ipo.status === 'CANCELLED' // Empty IPOs must complete through NoOneAppliedButton so Reports sees the flag.
+  const transitions = (STATUS_TRANSITIONS[ipo.status] ?? []).filter(
+    (status) => status !== 'COMPLETED' || participants.length > 0,
+  ) // Edit / Revert buttons on every applicant row (both tabs). Both are locked once the IPO is Completed / Cancelled.
   const revertBlockReason = getRevertBlockReason(ipo.status)
   const editBlockReason = getEditBlockReason(ipo.status)
   const applicantLabel = (p) =>
     p.profiles?.username ? `@${p.profiles.username}` : 'this applicant'
   const renderRowActions = (p) => (
     <td className="text-right whitespace-nowrap">
+      {' '}
       <div className="inline-flex items-center gap-2">
+        {' '}
         <button
           type="button"
           onClick={() => setEditing(p)}
@@ -293,8 +271,8 @@ export default function IpoDetails() {
           aria-label={`Edit application of ${applicantLabel(p)}`}
           className="btn btn-secondary btn-sm"
         >
-          Edit
-        </button>
+          Edit{' '}
+        </button>{' '}
         <button
           type="button"
           onClick={() => handleRevert(p)}
@@ -306,59 +284,63 @@ export default function IpoDetails() {
           aria-label={`Revert application of ${applicantLabel(p)}`}
           className="btn btn-sm bg-white text-red-700 border border-red-200 hover:bg-red-50 focus:ring-red-500 shadow-sm"
         >
+          {' '}
           {revertingId === p.id ? (
             <span className="spinner !w-3.5 !h-3.5" />
           ) : (
             'Revert'
-          )}
-        </button>
-      </div>
+          )}{' '}
+        </button>{' '}
+      </div>{' '}
     </td>
   )
-
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
+      {/* Header */}{' '}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        {' '}
         <div>
+          {' '}
           <Link
             to="/admin/ipos"
             className="text-sm text-indigo-600 hover:underline"
           >
-            ← Back to IPOs
-          </Link>
+            ← Back to IPOs{' '}
+          </Link>{' '}
           <div className="flex items-center gap-3 mt-2">
-            <h1 className="page-title">{ipo.ipo_name}</h1>
+            <h1 className="page-title">{ipo.ipo_name}</h1>{' '}
             <span className={getIpoStatusBadgeClass(ipo.status)}>
-              {getIpoStatusLabel(ipo.status)}
-            </span>
-          </div>
+              {getIpoStatusLabel(ipo.status)}{' '}
+            </span>{' '}
+          </div>{' '}
           <p className="text-gray-400 text-sm mt-0.5">
+            {' '}
             <code className="bg-gray-100 px-2 py-0.5 rounded text-xs font-mono">
-              {ipo.ipo_code}
+              {ipo.ipo_code}{' '}
             </code>{' '}
             &nbsp;· Created {formatDateTime(ipo.created_at)} by @
-            {ipo.profiles?.username}
-          </p>
-        </div>
+            {ipo.profiles?.username}{' '}
+          </p>{' '}
+        </div>{' '}
         <div className="flex flex-wrap gap-2">
+          {' '}
           {isAdmin && (
             <button
               type="button"
               onClick={() => setEditingIpo(true)}
               className="btn bg-indigo-600 text-white hover:bg-indigo-700"
             >
-              Edit IPO
+              Edit IPO{' '}
             </button>
-          )}
+          )}{' '}
           <Link
             to={`/ipos/${ipoId}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-secondary"
           >
-            View Details Page ↗
-          </Link>
+            View Details Page ↗{' '}
+          </Link>{' '}
           {transitions.map((s) => (
             <button
               key={s}
@@ -366,61 +348,73 @@ export default function IpoDetails() {
               disabled={statusLoading}
               className={STATUS_BTN_CLASS[s] ?? 'btn btn-secondary'}
             >
+              {' '}
               {statusLoading ? (
                 <span className="spinner" />
               ) : (
                 `→ ${getIpoStatusLabel(s)}`
-              )}
+              )}{' '}
             </button>
-          ))}
+          ))}{' '}
+          {isAdmin && (
+            <NoOneAppliedButton
+              ipo={ipo}
+              participantCount={participants.length}
+              disabled={statusLoading || adminToggling}
+              onError={setError}
+              refresh={load}
+            />
+          )}{' '}
           {ipo.status === 'PROCESSING' && (
             <>
+              {' '}
               <Link
                 to={`/admin/ipos/${ipoId}/automated-settlement`}
                 className="btn bg-emerald-600 text-white hover:bg-emerald-700 font-semibold shadow-xs"
               >
-                Automated Settlement
-              </Link>
+                Automated Settlement{' '}
+              </Link>{' '}
               <Link
                 to={`/admin/ipos/${ipoId}/results`}
                 className="btn bg-indigo-600 text-white hover:bg-indigo-700"
               >
-                Import Results
-              </Link>
+                Import Results{' '}
+              </Link>{' '}
             </>
-          )}
-          {ipo.status === 'COMPLETED' && (
-            <>
-              <Link
-                to={`/admin/ipos/${ipoId}/automated-settlement`}
-                className="btn btn-secondary"
-              >
-                Settlement Details
-              </Link>
-              <Link
-                to={`/admin/ipos/${ipoId}/results`}
-                className="btn btn-secondary"
-              >
-                View Results
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
-
+          )}{' '}
+          {ipo.status === 'COMPLETED' &&
+            !ipo.completed_without_applications && (
+              <>
+                {' '}
+                <Link
+                  to={`/admin/ipos/${ipoId}/automated-settlement`}
+                  className="btn btn-secondary"
+                >
+                  Settlement Details{' '}
+                </Link>{' '}
+                <Link
+                  to={`/admin/ipos/${ipoId}/results`}
+                  className="btn btn-secondary"
+                >
+                  View Results{' '}
+                </Link>{' '}
+              </>
+            )}{' '}
+        </div>{' '}
+      </div>{' '}
       {error && (
         <div className="alert-error">
-          <span> </span>
-          <span>{error}</span>
+          <span> </span> <span>{error}</span>{' '}
         </div>
-      )}
+      )}{' '}
       {notice && (
         <div className="alert-success">
-          <span>✓</span>
-          <span>{notice}</span>
+          <span>✓</span> <span>{notice}</span>{' '}
         </div>
-      )}
-
+      )}{' '}
+      {ipo.completed_without_applications && (
+        <p className="text-sm text-gray-600">Completed with no applications.</p>
+      )}{' '}
       {editing && (
         <EditApplicationModal
           participation={editing}
@@ -431,8 +425,24 @@ export default function IpoDetails() {
           onClose={closeEdit}
           onSaved={handleEdited}
         />
-      )}
-
+      )}{' '}
+      {bulkAdding && isAdmin && (
+        <BulkAddParticipantsModal
+          ipo={ipo}
+          takenUserIds={participants.map((x) => x.user_id)}
+          onClose={() => setBulkAdding(false)}
+          onAdded={async (message) => {
+            setBulkAdding(false)
+            setError('')
+            setNotice(message)
+            try {
+              setParticipants(await getIpoParticipants(ipoId))
+            } catch {
+              /* keep the list we have */
+            }
+          }}
+        />
+      )}{' '}
       {editingIpo && isAdmin && (
         <EditIpoModal
           ipo={ipo}
@@ -446,9 +456,9 @@ export default function IpoDetails() {
           }}
         />
       )}
-
-      {/* IPO Info Cards */}
+      {/* IPO Info Cards */}{' '}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {' '}
         {[
           { label: 'IPO Price', value: formatCurrency(ipo.ipo_price) },
           { label: 'Start Date', value: formatDate(ipo.start_date) },
@@ -466,71 +476,75 @@ export default function IpoDetails() {
             className="bg-white rounded-xl border border-gray-200 shadow-sm p-4"
           >
             <p className="text-xs text-gray-500 mb-1">{label}</p>
-            <p className="text-lg font-bold text-gray-900">{value}</p>
+            <p className="text-lg font-bold text-gray-900">{value}</p>{' '}
           </div>
-        ))}
-      </div>
-
-      {/* Open / close / listing dates (they drive the public IPO Calendar) */}
+        ))}{' '}
+      </div>{' '}
+      {/* Open / close / listing dates (they drive the public IPO Calendar) */}{' '}
       <EditScheduleCard
         key={`${ipo.id}:${ipo.start_date}:${ipo.end_date}:${ipo.details?.listing_date ?? ''}`}
         ipo={ipo}
         onSaved={handleScheduleSaved}
       />
-
-      {/* Include default admin participant */}
+      {/* Include default admin participant */}{' '}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {' '}
         <label
           className={`flex items-start gap-3 ${adminLocked || adminToggling ? 'opacity-60' : 'cursor-pointer'}`}
         >
+          {' '}
           <input
             type="checkbox"
             checked={!!adminParticipant}
             disabled={adminLocked || adminToggling}
             onChange={(e) => handleToggleAdmin(e.target.checked)}
             className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500"
-          />
+          />{' '}
           <span>
+            {' '}
             <span className="text-sm font-semibold text-gray-900">
-              Include admin as a participant
-            </span>
+              Include admin as a participant{' '}
+            </span>{' '}
             <span className="block text-xs text-gray-500">
               Adds one default participant — Investor Name and Account Holder
               Name both shown as <strong>{ADMIN_DISPLAY_NAME}</strong> —
               applying for 1 lot ({formatCurrency(ipo.ipo_price)}). It only
-              shares in the profit and is never allotted.
+              shares in the profit and is never allotted.{' '}
               {adminLocked &&
                 ' Locked: IPO is already ' +
                   getIpoStatusLabel(ipo.status) +
-                  '.'}
-            </span>
+                  '.'}{' '}
+            </span>{' '}
             {adminParticipant && (
               <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                {' '}
                 <span>
-                  Investor Name: <strong>{ADMIN_DISPLAY_NAME}</strong>
-                </span>
+                  Investor Name: <strong>{ADMIN_DISPLAY_NAME}</strong>{' '}
+                </span>{' '}
                 <span>
-                  Account Holder Name: <strong>{ADMIN_DISPLAY_NAME}</strong>
-                </span>
+                  Account Holder Name:{' '}
+                  <strong>{ADMIN_DISPLAY_NAME}</strong>{' '}
+                </span>{' '}
                 <span>
                   Amount:{' '}
                   <strong>
+                    {' '}
                     {formatCurrency(
                       adminParticipant.amount_contributed ?? ipo.ipo_price,
-                    )}
-                  </strong>
-                </span>
+                    )}{' '}
+                  </strong>{' '}
+                </span>{' '}
               </span>
-            )}
-          </span>
+            )}{' '}
+          </span>{' '}
         </label>
-        {adminToggling && <span className="spinner" />}
+        {adminToggling && <span className="spinner" />}{' '}
       </div>
-
-      {/* Participation Stats */}
+      {/* Participation Stats */}{' '}
       <div
         className={`grid gap-4 ${adminParticipant ? 'grid-cols-4' : 'grid-cols-3'}`}
       >
+        {' '}
         {[
           {
             label: 'Total Participants',
@@ -562,15 +576,17 @@ export default function IpoDetails() {
             className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 text-center"
           >
             <p className={`text-3xl font-bold ${color}`}>{value}</p>
-            <p className="text-xs text-gray-500 mt-1">{label}</p>
+            <p className="text-xs text-gray-500 mt-1">{label}</p>{' '}
           </div>
-        ))}
+        ))}{' '}
       </div>
-
-      {/* Participants */}
+      {/* Participants */}{' '}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+        {' '}
         <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          {' '}
           <div className="flex gap-1 flex-wrap">
+            {' '}
             {[
               ['investors', `Investors (${investors.length})`],
               ['account_holders', `Acct. Holders (${accountHolders.length})`],
@@ -581,293 +597,346 @@ export default function IpoDetails() {
                 onClick={() => setTab(key)}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${tab === key ? 'bg-indigo-100 text-indigo-700 font-semibold' : 'text-gray-500 hover:bg-gray-100'}`}
               >
-                {label}
+                {label}{' '}
               </button>
-            ))}
-          </div>
+            ))}{' '}
+          </div>{' '}
           <div className="flex flex-wrap items-center gap-2">
+            {' '}
+            <button
+              type="button"
+              onClick={() => setBulkAdding(true)}
+              disabled={adminLocked}
+              title={
+                adminLocked
+                  ? `Locked: IPO is already ${getIpoStatusLabel(ipo.status)}.`
+                  : undefined
+              }
+              className="btn btn-secondary btn-sm"
+            >
+              Bulk add participants{' '}
+            </button>{' '}
             <Link
               to={`/admin/ipos/${ipoId}/automated-settlement`}
               className="btn bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 btn-sm font-medium"
             >
-              Automated Settlement
-            </Link>
+              Automated Settlement{' '}
+            </Link>{' '}
             <div className="flex flex-col items-end gap-1">
+              {' '}
               <button
                 onClick={handleCopyList}
                 disabled={copying}
                 className="btn btn-secondary btn-sm"
               >
                 {copying ? <span className="spinner" /> : ' '} Copy Participant
-                List
-              </button>
+                List{' '}
+              </button>{' '}
               {copyMsg && (
                 <span
                   className={`text-xs ${copyMsg.startsWith(' ') ? 'text-green-700' : copyMsg.startsWith(' ') ? 'text-amber-600' : 'text-red-600'}`}
                 >
-                  {copyMsg}
+                  {copyMsg}{' '}
                 </span>
-              )}
+              )}{' '}
               <p className="text-xs text-gray-400">
-                Generates 11-column Excel-ready TSV data
-              </p>
-            </div>
-          </div>
-        </div>
-
+                Generates 11-column Excel-ready TSV data{' '}
+              </p>{' '}
+            </div>{' '}
+          </div>{' '}
+        </div>{' '}
         {revertBlockReason && (
           <p className="px-6 py-2 text-xs text-gray-500 bg-gray-50 border-b border-gray-100">
-            Edit and Revert are disabled: {revertBlockReason}
+            Edit and Revert are disabled: {revertBlockReason}{' '}
           </p>
-        )}
-
+        )}{' '}
         <div className="overflow-x-auto">
+          {' '}
           {(tab === 'investors' ? investors : accountHolders).length === 0 ? (
             <div className="py-10 text-center text-gray-400">
+              {' '}
               <p>
-                No {tab === 'investors' ? 'investors' : 'account holders'} yet
-              </p>
+                No {tab === 'investors' ? 'investors' : 'account holders'}{' '}
+                yet{' '}
+              </p>{' '}
             </div>
           ) : tab === 'investors' ? (
             <table className="table">
+              {' '}
               <thead>
+                {' '}
                 <tr>
-                  <th>#</th>
-                  <th>Username</th>
-                  <th>Full Name (Investor)</th>
-                  <th>Application No.</th>
-                  <th>Applied On</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
+                  <th>#</th> <th>Username</th> <th>Full Name (Investor)</th>{' '}
+                  <th>Application No.</th> <th>Applied On</th>
+                  <th className="text-right">Actions</th>{' '}
+                </tr>{' '}
+              </thead>{' '}
               <tbody>
+                {' '}
                 {investors.map((p, i) => (
                   <tr key={p.id}>
-                    <td className="text-gray-400 text-xs">{i + 1}</td>
+                    {' '}
+                    <td className="text-gray-400 text-xs">{i + 1}</td>{' '}
                     <td className="font-medium">@{p.profiles?.username}</td>
-                    <td>{p.profiles?.full_name}</td>
+                    <td>{p.profiles?.full_name}</td>{' '}
                     <td>
+                      {' '}
                       <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
-                        {p.application_number ?? '—'}
-                      </code>
-                    </td>
+                        {p.application_number ?? '—'}{' '}
+                      </code>{' '}
+                    </td>{' '}
                     <td className="text-xs text-gray-400">
-                      {formatDateTime(p.created_at)}
+                      {formatDateTime(p.created_at)}{' '}
                     </td>
-                    {renderRowActions(p)}
+                    {renderRowActions(p)}{' '}
                   </tr>
-                ))}
-              </tbody>
+                ))}{' '}
+              </tbody>{' '}
             </table>
           ) : tab === 'prospectus' && ipo.details ? (
             <div className="p-6 space-y-6">
+              {' '}
               <div className="flex items-center justify-between">
+                {' '}
                 <div>
+                  {' '}
                   <h3 className="font-bold text-gray-900 text-base">
-                    {ipo.details.company_name || ipo.ipo_name}
-                  </h3>
+                    {' '}
+                    {ipo.details.company_name || ipo.ipo_name}{' '}
+                  </h3>{' '}
                   <p className="text-xs text-gray-500">
                     {ipo.details.ipo_type || 'Mainboard'} ·{' '}
-                    {ipo.details.market_segment || 'BSE, NSE'} · Imported via{' '}
-                    {ipo.details.source || 'IPO Gyani'}
-                  </p>
-                </div>
+                    {ipo.details.market_segment || 'BSE, NSE'} · Imported via
+                    {ipo.details.source || 'IPO Gyani'}{' '}
+                  </p>{' '}
+                </div>{' '}
                 <Link
                   to={`/ipos/${ipoId}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary btn-sm"
                 >
-                  Open Public Detail Page ↗
-                </Link>
+                  Open Public Detail Page ↗{' '}
+                </Link>{' '}
               </div>
-
-              {/* GMP & Subscription Preview */}
+              {/* GMP & Subscription Preview */}{' '}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {' '}
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
+                  {' '}
                   <p className="text-xs text-emerald-700 font-medium">
-                    GMP Premium
-                  </p>
+                    GMP Premium{' '}
+                  </p>{' '}
                   <p className="text-2xl font-bold text-emerald-800 mt-1">
+                    {' '}
                     {ipo.details.gmp_data?.premium !== null &&
                     ipo.details.gmp_data?.premium !== undefined
                       ? `+₹${ipo.details.gmp_data.premium}`
-                      : '—'}
-                  </p>
+                      : '—'}{' '}
+                  </p>{' '}
                   {ipo.details.gmp_data?.premium_percentage !== null &&
                     ipo.details.gmp_data?.premium_percentage !== undefined && (
                       <p className="text-xs text-emerald-600">
-                        ({ipo.details.gmp_data.premium_percentage}%)
+                        ({ipo.details.gmp_data.premium_percentage}%){' '}
                       </p>
-                    )}
-                </div>
+                    )}{' '}
+                </div>{' '}
                 <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                  {' '}
                   <p className="text-xs text-gray-500 font-medium">
-                    Est. Listing Price
-                  </p>
+                    Est. Listing Price{' '}
+                  </p>{' '}
                   <p className="text-2xl font-bold text-gray-900 mt-1">
+                    {' '}
                     {ipo.details.gmp_data?.estimated_listing_price
                       ? `₹${ipo.details.gmp_data.estimated_listing_price}`
-                      : '—'}
-                  </p>
+                      : '—'}{' '}
+                  </p>{' '}
                   <p className="text-xs text-gray-400">
+                    {' '}
                     {ipo.details.gmp_data?.estimated_listing_price_formula ||
-                      'Issue + GMP'}
-                  </p>
-                </div>
+                      'Issue + GMP'}{' '}
+                  </p>{' '}
+                </div>{' '}
                 <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-center">
+                  {' '}
                   <p className="text-xs text-indigo-700 font-medium">
-                    Est. Profit / Lot
-                  </p>
+                    Est. Profit / Lot{' '}
+                  </p>{' '}
                   <p className="text-2xl font-bold text-indigo-800 mt-1">
+                    {' '}
                     {ipo.details.gmp_data?.estimated_profit_per_lot
                       ? `₹${ipo.details.gmp_data.estimated_profit_per_lot.toLocaleString('en-IN')}`
-                      : '—'}
-                  </p>
+                      : '—'}{' '}
+                  </p>{' '}
                   <p className="text-xs text-indigo-600">
-                    Lot: {ipo.details.lot_size || '—'} shares
-                  </p>
-                </div>
+                    Lot: {ipo.details.lot_size || '—'} shares{' '}
+                  </p>{' '}
+                </div>{' '}
               </div>
-
-              {/* Subscription Row */}
+              {/* Subscription Row */}{' '}
               {ipo.details.subscription_data && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  {' '}
                   <div className="bg-gray-50 rounded-lg p-2.5 border border-gray-100">
-                    <p className="text-xs text-gray-500">Total Subscription</p>
+                    {' '}
+                    <p className="text-xs text-gray-500">
+                      Total Subscription
+                    </p>{' '}
                     <p className="font-bold text-gray-900 mt-0.5">
-                      {fmtTimes(ipo.details.subscription_data.total)}
-                    </p>
-                  </div>
+                      {' '}
+                      {fmtTimes(ipo.details.subscription_data.total)}{' '}
+                    </p>{' '}
+                  </div>{' '}
                   <div className="bg-gray-50 rounded-lg p-2.5 border border-gray-100">
-                    <p className="text-xs text-gray-500">Retail</p>
+                    {' '}
+                    <p className="text-xs text-gray-500">Retail</p>{' '}
                     <p className="font-bold text-blue-700 mt-0.5">
-                      {fmtTimes(ipo.details.subscription_data.retail)}
-                    </p>
-                  </div>
+                      {' '}
+                      {fmtTimes(ipo.details.subscription_data.retail)}{' '}
+                    </p>{' '}
+                  </div>{' '}
                   <div className="bg-gray-50 rounded-lg p-2.5 border border-gray-100">
-                    <p className="text-xs text-gray-500">NII / HNI</p>
+                    {' '}
+                    <p className="text-xs text-gray-500">NII / HNI</p>{' '}
                     <p className="font-bold text-purple-700 mt-0.5">
-                      {fmtTimes(ipo.details.subscription_data.nii)}
-                    </p>
-                  </div>
+                      {' '}
+                      {fmtTimes(ipo.details.subscription_data.nii)}{' '}
+                    </p>{' '}
+                  </div>{' '}
                   <div className="bg-gray-50 rounded-lg p-2.5 border border-gray-100">
-                    <p className="text-xs text-gray-500">QIB</p>
+                    {' '}
+                    <p className="text-xs text-gray-500">QIB</p>{' '}
                     <p className="font-bold text-indigo-700 mt-0.5">
-                      {fmtTimes(ipo.details.subscription_data.qib)}
-                    </p>
-                  </div>
+                      {' '}
+                      {fmtTimes(ipo.details.subscription_data.qib)}{' '}
+                    </p>{' '}
+                  </div>{' '}
                 </div>
               )}
-
-              {/* Lot Sizes */}
+              {/* Lot Sizes */}{' '}
               {ipo.details.lot_size_details?.length > 0 && (
                 <div>
+                  {' '}
                   <h4 className="font-semibold text-gray-800 text-xs uppercase tracking-wide mb-2">
-                    Lot Size Breakdown
-                  </h4>
+                    Lot Size Breakdown{' '}
+                  </h4>{' '}
                   <div className="table-wrapper">
+                    {' '}
                     <table className="table">
+                      {' '}
                       <thead>
+                        {' '}
                         <tr>
                           <th>Category</th>
-                          <th className="text-right">Lots</th>
+                          <th className="text-right">Lots</th>{' '}
                           <th className="text-right">Shares</th>
-                          <th className="text-right">Amount (₹)</th>
-                        </tr>
-                      </thead>
+                          <th className="text-right">Amount (₹)</th>{' '}
+                        </tr>{' '}
+                      </thead>{' '}
                       <tbody>
+                        {' '}
                         {ipo.details.lot_size_details.map((l, idx) => (
                           <tr key={idx}>
+                            {' '}
                             <td className="font-medium text-gray-800">
-                              {l.category}
-                            </td>
-                            <td className="text-right">{l.lots ?? '—'}</td>
+                              {l.category}{' '}
+                            </td>{' '}
+                            <td className="text-right">{l.lots ?? '—'}</td>{' '}
                             <td className="text-right">
+                              {' '}
                               {l.shares
                                 ? l.shares.toLocaleString('en-IN')
-                                : '—'}
-                            </td>
+                                : '—'}{' '}
+                            </td>{' '}
                             <td className="text-right font-semibold text-gray-900">
-                              {l.amount ? formatCurrency(l.amount) : '—'}
-                            </td>
+                              {' '}
+                              {l.amount ? formatCurrency(l.amount) : '—'}{' '}
+                            </td>{' '}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        ))}{' '}
+                      </tbody>{' '}
+                    </table>{' '}
+                  </div>{' '}
                 </div>
-              )}
+              )}{' '}
             </div>
           ) : (
             <table className="table">
+              {' '}
               <thead>
+                {' '}
                 <tr>
-                  <th>#</th>
-                  <th>Account Holder (Applied From)</th>
-                  <th>Actual Investor</th>
-                  <th>Application No.</th>
+                  <th>#</th> <th>Account Holder (Applied From)</th>{' '}
+                  <th>Actual Investor</th> <th>Application No.</th>{' '}
                   <th>Applied On</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
+                  <th className="text-right">Actions</th>{' '}
+                </tr>{' '}
+              </thead>{' '}
               <tbody>
+                {' '}
                 {accountHolders.map((p, i) => (
                   <tr key={p.id}>
-                    <td className="text-gray-400 text-xs">{i + 1}</td>
+                    {' '}
+                    <td className="text-gray-400 text-xs">{i + 1}</td>{' '}
                     <td>
-                      <p className="font-medium">@{p.profiles?.username}</p>
+                      {' '}
+                      <p className="font-medium">
+                        @{p.profiles?.username}
+                      </p>{' '}
                       <p className="text-xs text-gray-500">
-                        {p.profiles?.full_name}
-                      </p>
-                    </td>
+                        {p.profiles?.full_name}{' '}
+                      </p>{' '}
+                    </td>{' '}
                     <td>
+                      {' '}
                       {p.investor ? (
                         <>
+                          {' '}
                           <p className="font-medium text-indigo-700">
-                            @{p.investor?.username}
-                          </p>
+                            @{p.investor?.username}{' '}
+                          </p>{' '}
                           <p className="text-xs text-gray-500">
-                            {p.investor?.full_name}
-                          </p>
+                            {p.investor?.full_name}{' '}
+                          </p>{' '}
                         </>
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
-                      )}
-                    </td>
+                      )}{' '}
+                    </td>{' '}
                     <td>
+                      {' '}
                       <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
-                        {p.application_number ?? '—'}
-                      </code>
-                    </td>
+                        {p.application_number ?? '—'}{' '}
+                      </code>{' '}
+                    </td>{' '}
                     <td className="text-xs text-gray-400">
-                      {formatDateTime(p.created_at)}
+                      {formatDateTime(p.created_at)}{' '}
                     </td>
-                    {renderRowActions(p)}
+                    {renderRowActions(p)}{' '}
                   </tr>
-                ))}
-              </tbody>
+                ))}{' '}
+              </tbody>{' '}
             </table>
-          )}
-        </div>
+          )}{' '}
+        </div>{' '}
       </div>
-
-      {/* 11-Column Format Info */}
+      {/* 11-Column Format Info */}{' '}
       <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-6 py-4">
+        {' '}
         <p className="text-sm font-semibold text-indigo-900 mb-2">
-          {' '}
-          Copy Participant List — Column Format
-        </p>
+          Copy Participant List — Column Format{' '}
+        </p>{' '}
         <p className="text-xs text-indigo-700 font-mono">
           S.No | Investor Name | Amount Contributed | Applied From | Lots |
           Applied Amount | Allotted | Refund | Profit Share | Tax Reserve |
-          Final Settlement
-        </p>
+          Final Settlement{' '}
+        </p>{' '}
         <p className="text-xs text-indigo-600 mt-2">
           Result columns (Allotted → Final Settlement) are blank. Fill them in
-          Excel, then import via Import Results.
-        </p>
-      </div>
+          Excel, then import via Import Results.{' '}
+        </p>{' '}
+      </div>{' '}
     </div>
   )
 }

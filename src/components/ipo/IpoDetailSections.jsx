@@ -15,6 +15,8 @@ import {
   fmtFact,
   listText,
   safeHref,
+  hasThirdPartyRef,
+  stripThirdPartySentences,
   freshOfsText,
   buildKpiView,
   buildFinancialView,
@@ -378,6 +380,18 @@ export function GmpSubscriptionTab({ model }) {
   const { gmp, sub } = model
   const [showDisclaimerModal, setShowDisclaimerModal] = useState(false)
   const profit = toNum(gmp.estimated_profit_per_lot)
+  const gmpUpdatedLabel =
+    gmp.source_update_label && !hasThirdPartyRef(gmp.source_update_label)
+      ? gmp.source_update_label
+      : 'Recent'
+  const subPeriodLabel =
+    sub.period_label && !hasThirdPartyRef(sub.period_label)
+      ? sub.period_label
+      : 'Current Period'
+  const subTrackerStatus =
+    sub.tracker_status && !hasThirdPartyRef(sub.tracker_status)
+      ? sub.tracker_status
+      : 'Live Tracker'
   const subCards = [
     { label: 'Total Overall', value: sub.total, accent: false },
     { label: 'Retail Individual (RII)', value: sub.retail, accent: true },
@@ -397,7 +411,7 @@ export function GmpSubscriptionTab({ model }) {
                 {gmp.is_official ? 'Official Data' : 'Current GMP Status'}
               </span>
               <span className="text-xs text-slate-500">
-                Updated: {gmp.source_update_label || 'Recent'}
+                Updated: {gmpUpdatedLabel}
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -487,11 +501,11 @@ export function GmpSubscriptionTab({ model }) {
           <div>
             <h3 className={CARD_TITLE}>Subscription Status</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              {sub.period_label || 'Current Period'}
+              {subPeriodLabel}
             </p>
           </div>
           <span className="text-xs font-semibold px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-            {sub.tracker_status || 'Live Tracker'}
+            {subTrackerStatus}
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -524,9 +538,9 @@ export function GmpSubscriptionTab({ model }) {
             )
           })}
         </div>
-        {sub.disclaimer && (
-          <p className="text-xs text-slate-400 mt-4 italic">{sub.disclaimer}</p>
-        )}
+        <p className="text-xs text-slate-400 mt-4 italic">
+          Subscription figures may change during the bidding period.
+        </p>
       </section>
     </div>
   )
@@ -782,7 +796,8 @@ export function CompanyTab({ model }) {
       <section className={CARD}>
         <h3 className={`${CARD_TITLE} mb-3`}>About the Company</h3>
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
-          {comp.summary || 'Company overview not provided.'}
+          {stripThirdPartySentences(comp.summary) ||
+            'Company overview not provided.'}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-slate-100 pt-4">
           <div>
@@ -1016,7 +1031,16 @@ function FaqItem({ index, question, answer }) {
 }
 export function DocsFaqTab({ model }) {
   const { docs, faqs } = model
-  const list = Array.isArray(faqs) ? faqs : []
+  const docNotes = stripThirdPartySentences(docs.document_notes)
+  const list = Array.isArray(faqs)
+    ? faqs
+        .filter((f) => f && !hasThirdPartyRef(f.question))
+        .map((f) => ({
+          ...f,
+          answer: stripThirdPartySentences(f.answer),
+        }))
+        .filter((f) => f.answer)
+    : []
   return (
     <div className="space-y-6">
       <section className={CARD}>
@@ -1040,10 +1064,8 @@ export function DocsFaqTab({ model }) {
             primary
           />
         </div>
-        {docs.document_notes && (
-          <p className="text-xs text-slate-500 mt-4 italic">
-            {docs.document_notes}
-          </p>
+        {docNotes && (
+          <p className="text-xs text-slate-500 mt-4 italic">{docNotes}</p>
         )}
       </section>
       <section className={CARD}>

@@ -138,7 +138,7 @@ RULES
 11. In "lot_size_details": exactly three rows (Retail, S-HNI, B-HNI) with the MINIMUM application of each. minimum_lots = number of lots, shares = minimum_lots x lot size, amount = shares x upper price band.
 12. In "faq": 8 to 10 short, factual questions and answers about this IPO, using only facts you found.
 13. Other useful company facts (employees, plant capacity, plant area ...) go in "company_details.key_facts" as {"label", "value"} pairs. Do not add new keys anywhere else.
-14. No citations, footnotes, source markers or links inside any value. The only links allowed are in the website and document fields.
+14. No citations, footnotes, source markers, links, or third-party website names (do not mention IPO Gyani or any tracker site) inside any text value such as "subscription.note", "gmp.note", "company_details.summary", "official_documents.note", or "faq". The only links allowed are in the website and document fields.
 
 JSON FORMAT (copy this exactly and replace the null values)
 \`\`\`json

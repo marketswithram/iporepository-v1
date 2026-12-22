@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settlement checks · Admin</title>
+  <style>
+    body {
+      font: 16px/1.5 system-ui;
+      color: #17253b;
+      background: #f1f5f9;
+      margin: 0;
+    }
+    main {
+      max-width: 60rem;
+      margin: 5vh auto;
+      padding: 1.5rem;
+      background: white;
+      border-radius: 1rem;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    select,
+    button,
+    input {
+      padding: 0.5rem;
+      font: inherit;
+      border: 1px solid #94a3b8;
+      border-radius: 0.4rem;
+    }
+    button {
+      background: #046650;
+      color: white;
+      cursor: pointer;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      text-align: left;
+    }
+    th,
+    td {
+      padding: 0.65rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    [role='status'] {
+      font-weight: 600;
+      color: #046650;
+    }
+  </style>
+  <main>
+    <h1>Missing or incomplete settlements</h1>
+    <p>
+      Match the filters in Admin Reports. This check reads completed IPOs only
+      and leaves the data unchanged.
+    </p>
+    <form hidden>
+      <select aria-label="Period" id="period"></select>
+      <select aria-label="Month" id="month">
+        <option value="">All months</option>
+      </select>
+      <select aria-label="Segment" id="segment">
+        <option value="All">All segments</option>
+        <option>Mainboard</option>
+        <option>SME</option>
+      </select>
+      <input
+        type="search"
+        id="search"
+        placeholder="Name or code"
+        aria-label="Name or code"
+      />
+      <button>Check</button>
+    </form>
+    <p role="status">Checking admin access…</p>
+    <div style="overflow: auto">
+      <table hidden>
+        <thead>
+          <tr>
+            <th>IPO</th>
+            <th>Listing date</th>
+            <th>Participants</th>
+            <th>Results</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <a href="/admin/reports">Admin Reports</a>
+  </main>
+  <script type="module">
+    import { supabase } from '../src/lib/supabaseClient.js'
+    import { getAdminPeriod } from '../src/services/ipoService.js'
+    import {
+      currentFinancialYear,
+      periodBounds,
+      periodLabel,
+      readPeriod,
+      ADMIN_PERIOD_KEY,
+      REPORT_PAGE_SIZE,
+    } from '../src/utils/reportPeriod.js'
+    import { todayIso } from '../src/utils/ipoCalendar.js'
+    const form = document.querySelector('form')
+    const period = document.querySelector('#period')
+    const month = document.querySelector('#month')
+    const status = document.querySelector('[role=status]')
+    const table = document.querySelector('table')
+    const body = table.tBodies[0]
+    const current = 'FY' + currentFinancialYear(todayIso())
+    const add = (value) => period.add(new Option(periodLabel(value), value))
+    const reason = (row) =>
+      !row.applications
+        ? 'No participants recorded. “No one applied” is unconfirmed.'
+        : !row.results
+          ? 'No results recorded.'
+          : row.applications - row.results + ' participant result(s) missing.'
+    async function check() {
+      const missing = period.value === 'MISSING'
+      const { from, until } = periodBounds(missing ? 'ALL' : period.value)
+      const params = {
+        p_view: 'reports',
+        p_from: from,
+        p_until: until,
+        p_missing: missing,
+        p_month: missing ? null : Number(month.value) || null,
+        p_segment: document.querySelector('#segment').value,
+        p_search: document.querySelector('#search').value.trim(),
+      }
+      const matches = []
+      table.hidden = true
+      body.replaceChildren()
+      for (const field of form.elements) field.disabled = true
+      try {
+        for (let page = 1; ; page++) {
+          status.textContent = 'Checking page ' + page + '…'
+          const data = await getAdminPeriod({ ...params, p_page: page })
+          if (period.options.length === 1) {
+            const selected = period.value
+            const years = [
+              current,
+              ...(data.financialYears ?? []).map((y) => 'FY' + y),
+              ...(data.calendarYears ?? []).map((y) => 'CY' + y),
+              'ALL',
+            ]
+            for (const value of new Set(years))
+              if (value !== selected) add(value)
+            period.add(new Option('Date Missing', 'MISSING'))
+          }
+          matches.push(
+            ...data.rows.filter(
+              (r) =>
+                !r.completed_without_applications &&
+                (!r.results || r.results < r.applications),
+            ),
+          )
+          if (
+            matches.length === data.summary.incomplete ||
+            page * REPORT_PAGE_SIZE >= data.total
+          ) {
+            if (matches.length !== data.summary.incomplete)
+              throw new Error('Records changed. Run the check again.')
+            break
+          }
+        }
+        let empty = 0,
+          none = 0,
+          partial = 0
+        for (const row of matches) {
+          if (!row.applications) empty++
+          else if (!row.results) none++
+          else partial++
+          const tr = body.insertRow()
+          for (const value of [
+            row.ipo_name + ' (' + row.ipo_code + ')',
+            row.listing_date || 'Missing',
+            row.applications,
+            row.results,
+            reason(row),
+          ]) {
+            tr.insertCell().textContent = value
+          }
+        }
+        table.hidden = !matches.length
+        status.textContent =
+          matches.length +
+          ' flagged · ' +
+          empty +
+          ' no participants · ' +
+          none +
+          ' no results with participants · ' +
+          partial +
+          ' partial'
+      } finally {
+        for (const field of form.elements) field.disabled = false
+        month.disabled = missing
+      }
+    }
+    const fail = (error) => {
+      status.textContent = error.message
+    }
+    async function start() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      if (!session) throw new Error('Sign in as an admin and reopen this page.')
+      add(readPeriod(session.user.id, ADMIN_PERIOD_KEY) ?? current)
+      for (let i = 0; i < 12; i++)
+        month.add(
+          new Option(
+            new Date(2026, i, 1).toLocaleString('en', { month: 'long' }),
+            i + 1,
+          ),
+        )
+      form.hidden = false
+      period.onchange = () => {
+        month.value = ''
+        month.disabled = period.value === 'MISSING'
+      }
+      form.onsubmit = (event) => {
+        event.preventDefault()
+        check().catch(fail)
+      }
+      await check()
+    }
+    start().catch(fail)
+  </script>
+</html>

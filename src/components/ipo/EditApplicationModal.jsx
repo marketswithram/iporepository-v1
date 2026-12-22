@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { restrictedInvestors } from '../../services/depositService'
 import {
   getAssignableUsers,
   updateIpoParticipation,
@@ -20,6 +21,7 @@ import {
   summarizeEdit,
 } from '../../utils/applicationEdit'
 import UserPicker from './UserPicker'
+
 /**
  * The admin's "Edit application" popup (/admin/ipos/:ipoId -> Edit).
  * Change the investor, the applied-from user (both are search dropdowns of all users), the amount and the
@@ -28,6 +30,7 @@ import UserPicker from './UserPicker'
  */
 const at = (user) =>
   user?.username ? `@${user.username}` : user?.full_name || 'this user'
+
 function buildOriginal(p, ipo) {
   const holderProfile = p.profiles ?? null
   const investorProfile =
@@ -47,6 +50,7 @@ function buildOriginal(p, ipo) {
     amount: p.amount_contributed ?? ipo?.ipo_price ?? null,
   }
 }
+
 export default function EditApplicationModal({
   participation,
   ipo,
@@ -57,6 +61,22 @@ export default function EditApplicationModal({
   const [orig] = useState(() => buildOriginal(participation, ipo))
   const [holder, setHolder] = useState(orig.holder)
   const [investor, setInvestor] = useState(orig.investor)
+  const [warning, setWarning] = useState(null)
+  const investorId = investor?.id
+  useEffect(() => {
+    if (!investorId || investorId === orig.investor.id) return
+    let active = true
+    restrictedInvestors([investorId])
+      .then((ids) => {
+        if (active) setWarning(ids.has(investorId) ? investorId : null)
+      })
+      .catch(() => {
+        if (active) setWarning(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [investorId, orig.investor.id])
   const [appNo, setAppNo] = useState(orig.applicationNumber)
   const [appNoTouched, setAppNoTouched] = useState(false) // true once the admin typed a number themselves
   const [appNoNote, setAppNoNote] = useState('') // '' | 'pan' | 'no-pan'
@@ -72,10 +92,8 @@ export default function EditApplicationModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [stale, setStale] = useState(false) // the application changed or vanished while the popup was open
-  const dialogRef = useRef(null)
-  // one application per user per IPO: these users already have one, so they cannot be chosen as applied-from
-  const taken = new Set(takenUserIds)
-  // All users for the two search boxes
+  const dialogRef = useRef(null) // one application per user per IPO: these users already have one, so they cannot be chosen as applied-from
+  const taken = new Set(takenUserIds) // All users for the two search boxes
   useEffect(() => {
     let alive = true
     getAssignableUsers()
@@ -91,8 +109,7 @@ export default function EditApplicationModal({
     return () => {
       alive = false
     }
-  }, [reloadKey])
-  // The page behind must not scroll; focus the popup so Escape works
+  }, [reloadKey]) // The page behind must not scroll; focus the popup so Escape works
   useEffect(() => {
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -100,8 +117,7 @@ export default function EditApplicationModal({
     return () => {
       document.body.style.overflow = previous
     }
-  }, [])
-  // The same person with the PAN from the users list (the application row does not carry the PAN)
+  }, []) // The same person with the PAN from the users list (the application row does not carry the PAN)
   const withDetails = (user) =>
     user ? (users.find((u) => u.id === user.id) ?? user) : null
   const holderFull = withDetails(holder)
@@ -234,6 +250,12 @@ export default function EditApplicationModal({
               </div>
             </div>
           )}
+          {warning && warning === investorId && (
+            <p className="text-sm text-amber-800">
+              This investor has a zero deposit balance. Saving will record an
+              admin override.
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <UserPicker
               id="edit-investor"
@@ -336,7 +358,6 @@ export default function EditApplicationModal({
                 </p>
               ) : appNoNote === 'no-pan' ? (
                 <p className="text-xs text-amber-700 mt-1">
-                  {' '}
                   {at(holderFull)} has no PAN on their profile. Check that this
                   number belongs to them.
                 </p>

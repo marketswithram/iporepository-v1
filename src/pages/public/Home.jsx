@@ -1,8 +1,8 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useState, useMemo } from 'react'
-import { getAllPublicIpos } from '../../services/ipoService'
+import { getHomeIpos } from '../../services/ipoService'
+import { addDaysIso, todayIso } from '../../utils/ipoCalendar'
 import { useAuth } from '../../context/AuthContext'
-import { buildLoginRedirectPath } from '../../utils/authRedirect'
 import {
   formatCurrency,
   formatDate,
@@ -12,6 +12,8 @@ import {
 import HomeNewsSection from '../../components/news/HomeNewsSection'
 import HomeCalendarSection from '../../components/calendar/HomeCalendarSection'
 import HomeListingPerformanceSection from '../../components/ipo/HomeListingPerformanceSection'
+import { allotmentAction, ipoPhase, nowIst } from '../../utils/ipoPhase'
+import { sortByGmpPercentDesc } from '../../utils/ipoDisplay'
 
 const FEATURES = [
   {
@@ -33,10 +35,30 @@ const FEATURES = [
 ]
 
 const TABS = [
-  { key: 'open', label: 'Available IPOs' },
-  { key: 'upcoming', label: 'Upcoming IPOs' },
-  { key: 'closed', label: 'Recently Closed' },
-  { key: 'all', label: 'All IPOs' },
+  {
+    key: 'open',
+    label: 'Available IPOs',
+    tint: 'bg-emerald-50 text-emerald-700',
+    icon: 'M3 17l6-6 4 4 8-9m-7 0h7v7',
+  },
+  {
+    key: 'allotment',
+    label: 'Allotment & Listing',
+    tint: 'bg-amber-50 text-amber-700',
+    icon: 'M8 5H5v16h14V5h-3M8 3h8v4H8zM8.5 14l2.5 2.5 4.5-5',
+  },
+  {
+    key: 'upcoming',
+    label: 'Upcoming IPOs',
+    tint: 'bg-blue-50 text-blue-700',
+    icon: 'M7 3v4m10-4v4M4 10h16M4 5h16v16H4zM9 15h6m-3-3v6',
+  },
+  {
+    key: 'closed',
+    label: 'Recently Closed',
+    tint: 'bg-violet-50 text-violet-700',
+    icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6',
+  },
 ]
 
 const SEGMENTS = [
@@ -45,6 +67,37 @@ const SEGMENTS = [
   { key: 'SME', label: 'SME' },
 ]
 
+function CheckAllotment({ action }) {
+  if (action.url) {
+    return (
+      <a
+        href={action.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2 py-2 text-center text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+      >
+        Check Allotment <span aria-hidden="true">↗</span>
+      </a>
+    )
+  }
+  return (
+    <>
+      <button
+        type="button"
+        disabled
+        className="rounded-lg bg-slate-100 px-2 py-2 text-xs font-semibold text-slate-500 cursor-not-allowed"
+      >
+        Check Allotment
+      </button>
+      <p className="col-span-2 text-right text-xs text-slate-500">
+        {action.opensOn
+          ? `Check from 8:00 PM IST on ${formatDate(action.opensOn)}`
+          : action.message}
+      </p>
+    </>
+  )
+}
+
 export default function Home() {
   const location = useLocation()
   const { isAuthenticated } = useAuth()
@@ -52,16 +105,35 @@ export default function Home() {
   const [ipos, setIpos] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [activeTab, setActiveTab] = useState('open') // 'open' | 'upcoming' | 'closed' | 'all'
+  const [activeTab, setActiveTab] = useState('open')
+  // Refresh at minute boundaries and when returning to a background tab.
+  const [now, setNow] = useState(() => nowIst())
+  useEffect(() => {
+    let timer
+    function updateClock() {
+      clearTimeout(timer)
+      const next = nowIst()
+      setNow((prev) =>
+        prev.date === next.date && prev.time === next.time ? prev : next,
+      )
+      timer = setTimeout(updateClock, 60000 - (Date.now() % 60000))
+    }
+    updateClock()
+    document.addEventListener('visibilitychange', updateClock)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', updateClock)
+    }
+  }, [])
   const [searchTerm, setSearchTerm] = useState('')
-  const [segmentFilter, setSegmentFilter] = useState('ALL') // 'ALL' | 'Mainboard' | 'SME'
+  const [segmentFilter, setSegmentFilter] = useState('Mainboard') // 'ALL' | 'Mainboard' | 'SME'
 
-  // Fetch all public IPOs on mount
+  // Refresh the rolling window when the date changes in India.
   useEffect(() => {
     let isMounted = true
     setLoading(true)
 
-    getAllPublicIpos()
+    getHomeIpos()
       .then((data) => {
         if (!isMounted) return
         setIpos(data || [])
@@ -78,7 +150,7 @@ export default function Home() {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [now.date])
 
   // Smooth scroll handler when hash changes or on route arrival
   useEffect(() => {
@@ -102,44 +174,39 @@ export default function Home() {
     }
   }
 
-  // Categorize IPOs into Open, Upcoming, and Recently Closed
+  // Categorize IPOs into Open, Allotment & Listing, Upcoming, and Recently Closed
   const categorized = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10)
     const open = []
+    const allotment = []
     const upcoming = []
     const closed = []
+    const oldest = addDaysIso(now.date, -29)
 
     ipos.forEach((item) => {
-      const status = (item.status || '').toUpperCase()
-      const startDate = item.start_date ? item.start_date.slice(0, 10) : null
-      const endDate = item.end_date ? item.end_date.slice(0, 10) : null
-
-      if (status === 'OPEN') {
-        open.push(item)
-      } else if (
-        status === 'UPCOMING' ||
-        (startDate &&
-          startDate > todayStr &&
-          !['CLOSED', 'PROCESSING', 'COMPLETED'].includes(status))
-      ) {
-        upcoming.push(item)
-      } else if (
-        ['CLOSED', 'PROCESSING', 'COMPLETED'].includes(status) ||
-        (endDate && endDate < todayStr)
-      ) {
-        closed.push(item)
-      } else {
-        closed.push(item)
+      const phase = ipoPhase(item, now)
+      if (phase === 'OPEN') open.push(item)
+      else if (phase === 'ALLOTMENT') allotment.push(item)
+      else if (phase === 'UPCOMING') upcoming.push(item)
+      else {
+        const listed = item.details?.listing_date
+        const completed =
+          item.completed_at && todayIso(new Date(item.completed_at))
+        const closedOn =
+          item.closed_on ||
+          (listed && addDaysIso(listed, 1)) ||
+          completed ||
+          item.end_date
+        if (closedOn >= oldest) closed.push(item)
       }
     })
 
     return {
       open,
+      allotment,
       upcoming,
       closed,
-      all: ipos,
     }
-  }, [ipos])
+  }, [ipos, now])
 
   // Filter based on active tab, search term, and segment
   const displayedIpos = useMemo(() => {
@@ -167,19 +234,14 @@ export default function Home() {
       )
     }
 
+    if (activeTab === 'open') {
+      return sortByGmpPercentDesc(list)
+    }
+
     return list
   }, [categorized, activeTab, segmentFilter, searchTerm])
 
   const openCount = categorized.open.length
-  const upcomingCount = categorized.upcoming.length
-  const closedCount = categorized.closed.length
-  const totalCount = categorized.all.length
-  const counts = {
-    open: openCount,
-    upcoming: upcomingCount,
-    closed: closedCount,
-    all: totalCount,
-  }
 
   return (
     <div className="animate-fade-in bg-[#f8fafc]">
@@ -237,130 +299,158 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 2. Public IPO Directory (Available, Upcoming, Recently Closed) ── */}
+      {/* IPO directory */}
       <section
         id="ipos"
+        aria-labelledby="directory-heading"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20 pb-20 scroll-mt-20"
       >
-        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 p-6 sm:p-8">
-          {/* Section header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-slate-100 pb-6 mb-6 gap-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-1">
-                • Market Opportunities
-              </span>
-              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-                Public IPO Directory
+        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 p-4 sm:p-6 lg:p-8">
+          <header className="mb-5 sm:mb-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="directory-heading"
+                className="text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900"
+              >
+                IPO Directory
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Explore open IPOs available for participation, upcoming issues,
-                and recently closed group investments.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap text-xs font-semibold">
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
-                • {openCount} Available
-              </span>
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-                • {upcomingCount} Upcoming
-              </span>
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 border border-purple-100">
-                • {closedCount} Recently Closed
-              </span>
-            </div>
-          </div>
-
-          {/* Tabs + segment filter */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6">
-            <div className="flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-xl text-xs font-semibold text-slate-600 self-start overflow-x-auto max-w-full">
-              {TABS.map((tab) => {
-                const active = activeTab === tab.key
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setActiveTab(tab.key)}
-                    className={
-                      'px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ' +
-                      (active
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'hover:text-slate-900')
-                    }
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={
-                        'rounded-full px-1.5 text-[10px] leading-4 ' +
-                        (active
-                          ? 'bg-emerald-700/60 text-white'
-                          : 'bg-slate-200 text-slate-600')
-                      }
-                    >
-                      {counts[tab.key]}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500 flex-wrap">
-              <span className="text-slate-400">Segment:</span>
-              {SEGMENTS.map((seg) => (
-                <button
-                  key={seg.key}
-                  type="button"
-                  onClick={() => setSegmentFilter(seg.key)}
-                  className={
-                    'px-2 py-0.5 rounded cursor-pointer transition ' +
-                    (segmentFilter === seg.key
-                      ? 'font-semibold text-emerald-600 bg-emerald-50'
-                      : 'hover:text-slate-700')
-                  }
-                >
-                  {seg.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Search */}
-          <div className="mb-8">
-            <div className="relative w-full">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <Link
+                to="/calendar"
+                aria-label="View IPO calendar"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg px-2 py-2 text-xs sm:text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-emerald-600"
+              >
                 <svg
-                  className="w-4 h-4"
+                  className="size-4"
+                  viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  viewBox="0 0 24 24"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                  />
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M8 3v4m8-4v4M3 10h18M8 15h.01M12 15h.01M16 15h.01" />
                 </svg>
-              </div>
+                <span>
+                  <span className="hidden sm:inline">IPO </span>Calendar
+                </span>
+              </Link>
+            </div>
+            <p className="mt-1 text-sm leading-6 text-slate-500">
+              Check bidding dates, track allotments and explore upcoming and
+              recently closed IPOs.
+            </p>
+          </header>
+
+          <div
+            role="group"
+            aria-label="IPO status"
+            className="grid auto-rows-fr grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"
+          >
+            {TABS.map(({ key, label, icon, tint }) => {
+              const active = activeTab === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveTab(key)}
+                  className={`grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 rounded-xl border p-3 text-left transition-colors sm:grid-cols-[auto_1fr_auto] sm:gap-x-3 sm:p-4 lg:gap-x-2 lg:p-3 xl:gap-x-3 xl:p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                    active
+                      ? 'bg-emerald-700 border-emerald-700 text-white shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <span
+                    className={`grid size-8 place-items-center rounded-lg sm:size-9 ${active ? 'bg-white/15 text-white' : tint}`}
+                  >
+                    <svg
+                      className="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={icon} />
+                    </svg>
+                  </span>
+                  <span className="col-span-2 row-start-2 self-start text-xs font-semibold leading-5 sm:col-span-1 sm:row-start-auto sm:self-center sm:text-sm">
+                    {label}
+                  </span>
+                  <span className="col-start-2 row-start-1 justify-self-end text-2xl font-bold tracking-tight tabular-nums sm:col-start-3">
+                    {loading || error ? '—' : categorized[key].length}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="my-5 flex flex-col gap-3 sm:my-6 md:flex-row md:items-center md:gap-5">
+            <div className="relative flex-1">
+              <svg
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                />
+              </svg>
               <input
                 type="text"
+                aria-label="Search by company, IPO name or code"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by company name, IPO name, or IPO code (e.g. IPO1010)…"
-                className="block w-full pl-10 pr-16 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition placeholder:text-slate-400"
+                placeholder="Search by name or code"
+                className="block w-full h-11 pl-10 pr-14 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition placeholder:text-slate-500"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-slate-600 hover:text-slate-900"
                 >
                   Clear
                 </button>
               )}
             </div>
+            <div
+              role="group"
+              aria-label="Market segment"
+              className="flex shrink-0 rounded-xl bg-slate-100 p-1 text-xs font-semibold"
+            >
+              {SEGMENTS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={segmentFilter === key}
+                  onClick={() => setSegmentFilter(key)}
+                  className={`flex-auto rounded-lg px-2 py-2.5 sm:px-4 transition-colors focus-visible:outline-emerald-600 ${
+                    segmentFilter === key
+                      ? 'bg-white text-emerald-700 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {activeTab === 'closed' && (
+            <p className="mb-4 text-sm text-slate-500">
+              IPOs closed in the last 30 days
+            </p>
+          )}
 
           {/* Loading */}
           {loading && (
@@ -386,23 +476,29 @@ export default function Home() {
               <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
                 {activeTab === 'upcoming'
                   ? '📅'
-                  : activeTab === 'open'
-                    ? '📋'
-                    : '🔍'}
+                  : activeTab === 'allotment'
+                    ? '⏳'
+                    : activeTab === 'open'
+                      ? '📋'
+                      : '🔍'}
               </div>
               <h3 className="text-lg font-bold text-slate-800 mb-1">
                 {activeTab === 'upcoming'
                   ? 'No Upcoming IPOs Scheduled Right Now'
-                  : activeTab === 'open'
-                    ? 'No Open IPOs at This Exact Moment'
-                    : 'No Matching IPOs Found'}
+                  : activeTab === 'allotment'
+                    ? 'No IPOs Awaiting Allotment or Listing'
+                    : activeTab === 'open'
+                      ? 'No Open IPOs at This Exact Moment'
+                      : 'No Matching IPOs Found'}
               </h3>
               <p className="text-sm text-slate-500 max-w-md mx-auto mb-6">
                 {activeTab === 'upcoming'
                   ? 'New issue announcements and exchange draft filings will appear here as soon as dates are confirmed.'
-                  : activeTab === 'open'
-                    ? 'Check back soon for new IPO openings, or browse our recently closed issues to review historical performance.'
-                    : 'Try adjusting your search keywords or switching market segment filters.'}
+                  : activeTab === 'allotment'
+                    ? 'IPOs move here once bidding closes at 5:00 PM IST on the last day, and stay until their listing day.'
+                    : activeTab === 'open'
+                      ? 'Check back soon for new IPO openings, or browse our recently closed issues to review historical performance.'
+                      : 'Try adjusting your search keywords or switching market segment filters.'}
               </p>
               {activeTab !== 'open' && openCount > 0 && (
                 <button
@@ -426,11 +522,24 @@ export default function Home() {
               {displayedIpos.map((ipo) => {
                 const details = ipo.details || {}
                 const gmp = details.gmp_data || {}
-                const isOpen = (ipo.status || '').toUpperCase() === 'OPEN'
-                const isProcessing =
-                  (ipo.status || '').toUpperCase() === 'PROCESSING'
-                const isCompleted =
-                  (ipo.status || '').toUpperCase() === 'COMPLETED'
+                const status = (ipo.status || '').toUpperCase()
+                const phase = ipoPhase(ipo, now)
+                const isOpen = phase === 'OPEN'
+                const isUpcoming = phase === 'UPCOMING'
+                const isProcessing = status === 'PROCESSING'
+                const isCompleted = status === 'COMPLETED'
+                // bidding is over but the group still takes applications until the admin closes the IPO
+                const isBiddingClosed = phase === 'ALLOTMENT' && !isProcessing
+                const allotment =
+                  isAuthenticated && allotmentAction(ipo, activeTab, now)
+                const canApply =
+                  status === 'OPEN' && (isOpen || phase === 'ALLOTMENT')
+                // an IPO whose listing day has passed reads Closed even before the admin completes it
+                const badgeStatus = isUpcoming
+                  ? 'UPCOMING'
+                  : phase === 'CLOSED'
+                    ? 'CLOSED'
+                    : ipo.status
 
                 return (
                   <div
@@ -456,7 +565,11 @@ export default function Home() {
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />{' '}
                             Open
                           </span>
-                        ) : isProcessing ? (
+                        ) : isBiddingClosed ? (
+                          <span className="text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-100 shrink-0">
+                            Bidding Closed
+                          </span>
+                        ) : isProcessing && phase === 'ALLOTMENT' ? (
                           <span className="text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-100 shrink-0">
                             Allotment Ongoing
                           </span>
@@ -467,10 +580,10 @@ export default function Home() {
                         ) : (
                           <span
                             className={
-                              getIpoStatusBadgeClass(ipo.status) + ' shrink-0'
+                              getIpoStatusBadgeClass(badgeStatus) + ' shrink-0'
                             }
                           >
-                            {getIpoStatusLabel(ipo.status)}
+                            {getIpoStatusLabel(badgeStatus)}
                           </span>
                         )}
                       </div>
@@ -578,81 +691,102 @@ export default function Home() {
                     </div>
 
                     {/* Actions */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div
+                      className={
+                        isAuthenticated ? 'grid grid-cols-2 gap-2.5' : 'w-full'
+                      }
+                    >
                       <Link
                         to={`/ipos/${ipo.id}`}
-                        className="w-full py-2 px-3 text-xs font-semibold text-center text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition"
+                        className={
+                          isAuthenticated
+                            ? 'w-full py-2 px-3 text-xs font-semibold text-center text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition'
+                            : 'flex min-h-11 w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-emerald-700'
+                        }
                       >
                         View Details
                       </Link>
 
-                      {isOpen ? (
-                        <Link
-                          to={
-                            isAuthenticated
-                              ? `/user/apply/${ipo.id}`
-                              : buildLoginRedirectPath(`/user/apply/${ipo.id}`)
-                          }
-                          className="w-full py-2 px-3 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center justify-center gap-1 shadow-sm"
-                        >
-                          <span>
-                            {isAuthenticated ? 'Apply Now' : 'Log In to Apply'}
-                          </span>
-                          <span>→</span>
-                        </Link>
-                      ) : (
-                        <Link
-                          to={`/ipos/${ipo.id}`}
-                          className="w-full py-2 px-3 text-xs font-semibold text-center text-slate-600 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition"
-                        >
-                          {isCompleted ? 'View Result' : 'View Timetable'}
-                        </Link>
-                      )}
+                      {isAuthenticated &&
+                        (allotment ? (
+                          <CheckAllotment action={allotment} />
+                        ) : canApply ? (
+                          <Link
+                            to={`/user/apply/${ipo.id}`}
+                            className="w-full py-2 px-3 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition flex items-center justify-center gap-1 shadow-sm"
+                          >
+                            <span>Apply Now</span>
+                            <span>→</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            to={`/ipos/${ipo.id}`}
+                            className="w-full py-2 px-3 text-xs font-semibold text-center text-slate-600 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition"
+                          >
+                            {isCompleted
+                              ? 'View Result'
+                              : isUpcoming
+                                ? `Opens ${formatDate(ipo.start_date)}`
+                                : 'View Timetable'}
+                          </Link>
+                        ))}
                     </div>
                   </div>
                 )
               })}
             </div>
           )}
+          {activeTab === 'closed' && (
+            <div className="mt-6 text-center">
+              <Link
+                to="/completed-ipos"
+                className="text-sm font-semibold text-emerald-700 hover:underline"
+              >
+                View All Completed IPOs →
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
       {/* ── 3. Features ────────────────────────────────────── */}
-      <section
-        id="features"
-        className="py-20 bg-slate-50/60 border-t border-slate-100 scroll-mt-20"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Everything Your Investment Group Needs
-            </h2>
-            <p className="text-sm sm:text-base text-slate-500 mt-3">
-              A comprehensive platform engineered for tracking IPO
-              participation, importing broker spreadsheets, and transparent
-              profit distribution.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="bg-white p-6 rounded-2xl border border-slate-200/70 shadow-sm hover:shadow transition"
-              >
-                <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-5">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500" />
+      {isAuthenticated && (
+        <section
+          id="features"
+          className="py-20 bg-slate-50/60 border-t border-slate-100 scroll-mt-20"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-3xl mx-auto mb-16">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Everything Your Investment Group Needs
+              </h2>
+              <p className="text-sm sm:text-base text-slate-500 mt-3">
+                A comprehensive platform engineered for tracking IPO
+                participation, importing broker spreadsheets, and transparent
+                profit distribution.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {FEATURES.map((f) => (
+                <div
+                  key={f.title}
+                  className="bg-white p-6 rounded-2xl border border-slate-200/70 shadow-sm hover:shadow transition"
+                >
+                  <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-5">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mb-2">
+                    {f.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {f.desc}
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">
-                  {f.title}
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {f.desc}
-                </p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── 4. IPO News ────────────────────────────────────── */}
       <HomeNewsSection />

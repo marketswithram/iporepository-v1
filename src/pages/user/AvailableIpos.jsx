@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOpenIpos } from '../../services/ipoService'
 import { formatCurrency, formatDate } from '../../utils/formatters'
+import { isUpcomingIpo } from '../../utils/ipoPhase'
+import { sortByGmpPercentDesc } from '../../utils/ipoDisplay'
 
 export default function AvailableIpos() {
   const [ipos, setIpos] = useState([])
@@ -10,7 +12,7 @@ export default function AvailableIpos() {
 
   useEffect(() => {
     getOpenIpos()
-      .then(setIpos)
+      .then((data) => setIpos(sortByGmpPercentDesc(data)))
       .catch(() => setError('Failed to load IPOs. Please refresh.'))
       .finally(() => setLoading(false))
   }, [])
@@ -36,19 +38,15 @@ export default function AvailableIpos() {
           Open IPOs you can apply for
         </p>
       </div>
-
       {error && (
         <div className="flex items-start gap-3 p-4 mb-6 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
           <span> </span>
           <span>{error}</span>
         </div>
       )}
-
       {!error && ipos.length === 0 && (
         <div className="text-center py-20 bg-white border border-slate-200 rounded-2xl shadow-card-subtle">
-          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-            {' '}
-          </div>
+          <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl" />
           <p className="text-lg font-bold text-slate-800">
             No open IPOs right now
           </p>
@@ -57,7 +55,6 @@ export default function AvailableIpos() {
           </p>
         </div>
       )}
-
       <div
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         data-purpose="ipo-cards-grid"
@@ -72,14 +69,19 @@ export default function AvailableIpos() {
                 <h2 className="text-base font-bold text-slate-900 leading-snug">
                   {ipo.ipo_name}
                 </h2>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
-                  Open
-                </span>
+                {isUpcomingIpo(ipo) ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 flex-shrink-0">
+                    Upcoming
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                    Open
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400 font-medium mb-5">
                 {ipo.ipo_code}
               </p>
-
               <div className="space-y-3 py-1">
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm text-slate-500 font-medium">
@@ -107,7 +109,6 @@ export default function AvailableIpos() {
                 </div>
               </div>
             </div>
-
             <div className="grid grid-cols-2 gap-3 mt-6 pt-4 border-t border-slate-100">
               <Link
                 to={`/ipos/${ipo.id}`}
@@ -115,12 +116,18 @@ export default function AvailableIpos() {
               >
                 Details
               </Link>
-              <Link
-                to={`/user/apply/${ipo.id}`}
-                className="w-full py-2.5 px-4 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm transition text-center"
-              >
-                Apply Now
-              </Link>
+              {isUpcomingIpo(ipo) ? (
+                <span className="w-full py-2.5 px-4 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl text-center cursor-not-allowed">
+                  Opens {formatDate(ipo.start_date)}
+                </span>
+              ) : (
+                <Link
+                  to={`/user/apply/${ipo.id}`}
+                  className="w-full py-2.5 px-4 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm transition text-center"
+                >
+                  Apply Now
+                </Link>
+              )}
             </div>
           </div>
         ))}

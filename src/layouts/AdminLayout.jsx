@@ -48,6 +48,11 @@ const NAV = [
   },
   { to: '/admin/ipos', label: 'IPO Management', icon: ICON.ipos },
   { to: '/admin/users', label: 'Users', icon: ICON.users },
+  {
+    to: '/admin/security-deposits',
+    label: 'Security Deposits',
+    icon: 'M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6l-8-3ZM9 12l2 2 4-4',
+  },
   { to: '/admin/news', label: 'IPO News', icon: ICON.news },
   {
     to: '/admin/listing-performance',

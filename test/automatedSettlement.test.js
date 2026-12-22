@@ -12,6 +12,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  hasNonAllotmentResult,
+  notAllottedBadge,
+} from '../src/utils/resultBadge.js'
+import {
   calculateEffectiveSellingPrice,
   calculateTotalSellingCharges,
   calculateTotalAllottedLots,
@@ -40,14 +44,12 @@ import {
 
 test('1. Arithmetic average of selling prices (single, two, multiple applicants)', () => {
   // Single
-  assert.equal(calculateEffectiveSellingPrice([{ sellingPrice: 50 }]), 50)
-  // Two: (56.66 + 61.81) / 2 = 59.235
+  assert.equal(calculateEffectiveSellingPrice([{ sellingPrice: 50 }]), 50) // Two: (56.66 + 61.81) / 2 = 59.235
   const avg2 = calculateEffectiveSellingPrice([
     { sellingPrice: 56.66 },
     { sellingPrice: 61.81 },
   ])
-  assert.equal(roundTo(avg2, 3), 59.235)
-  // Three: (50 + 60 + 70) / 3 = 60
+  assert.equal(roundTo(avg2, 3), 59.235) // Three: (50 + 60 + 70) / 3 = 60
   assert.equal(
     calculateEffectiveSellingPrice([
       { sellingPrice: 50 },
@@ -88,24 +90,20 @@ test('5. Total tax reserve at 20%', () => {
 })
 
 test('6. Distributable profit: Total Profit - Tax Reserve (and selling charges if applied)', () => {
-  const dist = calculateDistributableProfit(22257.27, 4451.454, 85.39)
-  // 22257.27 - 4451.454 - 85.39 = 17720.426
+  const dist = calculateDistributableProfit(22257.27, 4451.454, 85.39) // 22257.27 - 4451.454 - 85.39 = 17720.426
   assert.equal(roundTo(dist, 1), 17720.4)
 })
 
 test('7. Profit sharing is strictly proportional to Amount Contributed', () => {
   const distributable = 10000
-  const totalContributed = 100000
+  const totalContributed = 100000 // Contributor A: 10,000 -> 10% of profit = 1,000
 
-  // Contributor A: 10,000 -> 10% of profit = 1,000
   const shareA = calculateProfitShare(distributable, 10000, totalContributed)
-  assert.equal(shareA, 1000)
+  assert.equal(shareA, 1000) // Contributor B: 30,000 -> 30% of profit = 3,000
 
-  // Contributor B: 30,000 -> 30% of profit = 3,000
   const shareB = calculateProfitShare(distributable, 30000, totalContributed)
-  assert.equal(shareB, 3000)
+  assert.equal(shareB, 3000) // Contributor C: 60,000 -> 60% of profit = 6,000
 
-  // Contributor C: 60,000 -> 60% of profit = 6,000
   const shareC = calculateProfitShare(distributable, 60000, totalContributed)
   assert.equal(shareC, 6000)
 
@@ -143,9 +141,8 @@ test('9. Tax reserve is allocated ONLY to allotted applicants; unselected is 0',
 test('10. Final Settlement strictly equals Profit Share plus Tax Reserve', () => {
   const profitShare = 843.8
   const taxReserve = 2225.43
-  assert.equal(calculateFinalSettlement(profitShare, taxReserve), 3069.23)
+  assert.equal(calculateFinalSettlement(profitShare, taxReserve), 3069.23) // Non-allotted: 843.8 + 0 = 843.8
 
-  // Non-allotted: 843.8 + 0 = 843.8
   assert.equal(calculateFinalSettlement(profitShare, 0), 843.8)
 })
 
@@ -164,9 +161,8 @@ test('11. generateSettlementPreview produces complete 11-column dataset for 21 a
       amount_contributed: 14994,
       lots: 1,
     })
-  }
+  } // 2 allotted applicants
 
-  // 2 allotted applicants
   const selectedApplicants = [
     {
       participationId: 'app-uuid-9',
@@ -195,9 +191,8 @@ test('11. generateSettlementPreview produces complete 11-column dataset for 21 a
   assert.equal(preview.summary.totalApplicants, 21)
   assert.equal(preview.summary.allottedApplicants, 2)
   assert.equal(roundTo(preview.summary.effectiveSellingPrice, 3), 59.235)
-  assert.equal(roundTo(preview.summary.totalSellingCharges, 2), 81.86)
+  assert.equal(roundTo(preview.summary.totalSellingCharges, 2), 81.86) // Verify allotted flags
 
-  // Verify allotted flags
   const app9 = preview.rows.find((r) => r.participationId === 'app-uuid-9')
   const app1 = preview.rows.find((r) => r.participationId === 'app-uuid-1')
 
@@ -214,9 +209,8 @@ test('11. generateSettlementPreview produces complete 11-column dataset for 21 a
   assert.equal(app1.taxReserve, 0)
   assert.equal(app1.profitShare, 844)
   assert.equal(app1.refund, 14994)
-  assert.equal(app1.finalSettlement, 844)
+  assert.equal(app1.finalSettlement, 844) // Residual check
 
-  // Residual check
   assert.ok(
     Math.abs(preview.summary.roundingResidual) <= 1,
     'Rounding residual should be within ₹1 threshold',
@@ -224,9 +218,8 @@ test('11. generateSettlementPreview produces complete 11-column dataset for 21 a
 })
 
 test('12. Rejects invalid inputs: zero or negative selling price, negative charges, zero denominator', () => {
-  const applicants = [{ id: 'app-1', amount_contributed: 14994 }]
+  const applicants = [{ id: 'app-1', amount_contributed: 14994 }] // Zero price
 
-  // Zero price
   assert.throws(() => {
     generateSettlementPreview({
       ipo: { ipo_name: 'Test', ipo_price: 34, lot_size: 100 },
@@ -235,9 +228,8 @@ test('12. Rejects invalid inputs: zero or negative selling price, negative charg
         { participationId: 'app-1', sellingPrice: 0, sellingCharge: 10 },
       ],
     })
-  })
+  }) // Negative charge
 
-  // Negative charge
   assert.throws(() => {
     generateSettlementPreview({
       ipo: { ipo_name: 'Test', ipo_price: 34, lot_size: 100 },
@@ -246,9 +238,8 @@ test('12. Rejects invalid inputs: zero or negative selling price, negative charg
         { participationId: 'app-1', sellingPrice: 50, sellingCharge: -5 },
       ],
     })
-  })
+  }) // No selected applicants
 
-  // No selected applicants
   assert.throws(() => {
     generateSettlementPreview({
       ipo: { ipo_name: 'Test', ipo_price: 34, lot_size: 100 },
@@ -274,6 +265,63 @@ function makeCutoffApplicants() {
     }),
   )
 }
+
+test('No one allotted refunds each recorded contribution, including zero, without sale inputs', () => {
+  const applicants = [14986, 29972, 0].map((amount, i) => ({
+    id: String(i),
+    amount_contributed: amount,
+    lots: 1,
+  }))
+  const options = {
+    ipo: {},
+    allApplicants: applicants,
+    selectedApplicants: [],
+    noAllotment: true,
+  }
+  const preview = generateSettlementPreview(options)
+  assert.equal(preview.summary.noAllotment, true)
+  assert.equal(preview.summary.totalAllottedLots, 0)
+  assert.equal(preview.summary.totalAmountContributed, 44958)
+  assert.equal(preview.overallProfit, 0)
+  assert.deepEqual(
+    preview.rows.map((row) => row.refund),
+    [14986, 29972, 0],
+  )
+  for (const row of preview.rows) {
+    assert.equal(row.allotted, false)
+    assert.equal(row.profitShare, 0)
+    assert.equal(row.taxReserve, 0)
+    assert.equal(row.finalSettlement, 0)
+    const result = {
+      applied: true,
+      result_status: 'NOT_ALLOTTED',
+      refund_amount: row.refund,
+    }
+    assert.equal(hasNonAllotmentResult(result), true)
+    assert.equal(
+      notAllottedBadge({}, result, row.profitShare).label,
+      'Not Allotted',
+    )
+  }
+  assert.equal(hasNonAllotmentResult(null), false)
+  assert.equal(
+    generateSettlementPreview({ ...options, allApplicants: [applicants[2]] })
+      .overallProfit,
+    0,
+  )
+  assert.throws(
+    () => generateSettlementPreview({ ...options, allApplicants: [] }),
+    /No applicants/,
+  )
+  assert.throws(
+    () =>
+      generateSettlementPreview({
+        ...options,
+        selectedApplicants: [{ id: '0' }],
+      }),
+    /Clear the allotted/,
+  )
+})
 
 const CUTOFF_IPO = { ipo_name: 'Cutoff IPO', ipo_price: 289, lot_size: 51 }
 
@@ -461,9 +509,8 @@ test('17. Admin default participant shows "markets with ram" for investor AND ac
     investorName: 'markets with ram',
     accountHolderName: 'markets with ram',
     isAdminDefault: true,
-  })
+  }) // Normal participants keep their own names (investor from `investor`, holder from `profiles`)
 
-  // Normal participants keep their own names (investor from `investor`, holder from `profiles`)
   const normal = {
     id: 'part-1',
     profiles: { full_name: 'Satish Kumar A 56' },
@@ -499,9 +546,8 @@ test('18. Admin default participant is included in the settlement as one extra u
       },
     ],
     taxRate: 0.2,
-  })
+  }) // 4 users now share the 4488.8 distributable profit: 4488.8 * 14739 / 58956 = 1122.2
 
-  // 4 users now share the 4488.8 distributable profit: 4488.8 * 14739 / 58956 = 1122.2
   assert.equal(preview.rows.length, 4)
   assert.equal(preview.summary.totalAmountContributed, 58956)
   const adminRow = preview.rows[3]

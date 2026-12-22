@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getPublicIpos } from '../../services/ipoService'
 import { formatCurrency, formatDate } from '../../utils/formatters'
 import { buildLoginRedirectPath } from '../../utils/authRedirect'
+import { isUpcomingIpo } from '../../utils/ipoPhase'
 
 export default function PublicIpos() {
   const [ipos, setIpos] = useState([])
@@ -68,7 +69,11 @@ export default function PublicIpos() {
                 </Link>
                 <p className="text-xs text-gray-400 mt-0.5">{ipo.ipo_code}</p>
               </div>
-              <span className="badge badge-green">Open</span>
+              {isUpcomingIpo(ipo) ? (
+                <span className="badge badge-blue">Upcoming</span>
+              ) : (
+                <span className="badge badge-green">Open</span>
+              )}
             </div>
 
             <div className="space-y-1.5 text-sm text-gray-600 mb-4">
@@ -92,12 +97,18 @@ export default function PublicIpos() {
               <Link to={`/ipos/${ipo.id}`} className="btn btn-secondary flex-1">
                 View Details
               </Link>
-              <Link
-                to={buildLoginRedirectPath(`/user/apply/${ipo.id}`)}
-                className="btn btn-primary flex-1"
-              >
-                Log In to Apply
-              </Link>
+              {isUpcomingIpo(ipo) ? (
+                <span className="btn btn-secondary flex-1 cursor-not-allowed opacity-70">
+                  Opens {formatDate(ipo.start_date)}
+                </span>
+              ) : (
+                <Link
+                  to={buildLoginRedirectPath(`/user/apply/${ipo.id}`)}
+                  className="btn btn-primary flex-1"
+                >
+                  Log In to Apply
+                </Link>
+              )}
             </div>
           </div>
         ))}
