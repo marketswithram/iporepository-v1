@@ -1,0 +1,179 @@
+/**
+ * nseSubscription.js - pure helpers for extracting an NSE symbol/series from an admin-entered
+ * issue URL (or plain symbol) and parsing the NSE issue-information JSON payload into the
+ * app's `ipo_details.subscription_data` shape.
+ *
+ * Uses `activeCat.dataList` (combined NSE + BSE active category figures) when available,
+ * falling back to `bidDetails` (NSE-only) only if `activeCat.dataList` is missing/empty.
+ */
+
+const VALID_SYMBOL_RE = /^[A-Z0-9&_-]{1,30}$/
+const VALID_SERIES_RE = /^[A-Z0-9]{1,6}$/
+
+/** Round a finite number to 2 decimal places (avoiding -0). */
+function round2(n) {
+  const r = Math.round(n * 100) / 100
+  return Object.is(r, -0) ? 0 : r
+}
+
+/** Parse a plain or scientific-notation numeric string from NSE JSON. */
+function parseNseNumber(raw) {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
+  const s = String(raw).replace(/,/g, '').trim()
+  if (!s) return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Extracts `{ symbol, series }` from either:
+ * - A full NSE URL like `https://www.nseindia.in/market-data/issue-information?symbol=SDE&series=EQ&type=Active`
+ * - A bare symbol like `SDE` or `CARLINDIA`
+ * Returns `null` when empty or invalid.
+ */
+export function parseNseIssueUrl(input) {
+  const raw = String(input ?? '').trim()
+  if (!raw) return null
+
+  if (/^https?:\/\//i.test(raw)) {
+    let url
+    try {
+      url = new URL(raw)
+    } catch {
+      return null
+    }
+    const symbol = (url.searchParams.get('symbol') || '').trim().toUpperCase()
+    const series = (url.searchParams.get('series') || 'EQ')
+      .trim()
+      .toUpperCase()
+    if (!VALID_SYMBOL_RE.test(symbol)) return null
+    if (!VALID_SERIES_RE.test(series)) return null
+    return { symbol, series }
+  }
+
+  const symbol = raw.toUpperCase()
+  if (!VALID_SYMBOL_RE.test(symbol)) return null
+  return { symbol, series: 'EQ' }
+}
+
+/** Builds the canonical NSE issue-information URL for display in the Admin modal. */
+export function formatNseIssueUrl(symbol, series = 'EQ') {
+  const sym = String(symbol ?? '').trim().toUpperCase()
+  if (!sym) return ''
+  const ser = String(series || 'EQ').trim().toUpperCase() || 'EQ'
+  return `https://www.nseindia.in/market-data/issue-information?symbol=${encodeURIComponent(sym)}&series=${encodeURIComponent(ser)}&type=Active`
+}
+
+/**
+ * Classifies one row from `activeCat.dataList` / `bidDetails`.
+ * Matches primarily by category label, using `srNo` only as a fallback for top-level rows
+ * (`1` = QIB, `2` = NII, `3` = RII, `4` = Employees). Skips sub-rows like `1(a)`, `2.1`, `3(a)`.
+ */
+function classifyRow(row) {
+  const category = String(row?.category ?? '').trim().toLowerCase()
+  const srNo =
+    row?.srNo === null || row?.srNo === undefined
+      ? ''
+      : String(row.srNo).trim()
+
+  // Header row in activeCat.dataList
+  if (category === 'category' || srNo.toLowerCase() === 'sr.no.') return null
+
+  // Total row
+  if (category === 'total') return 'total'
+
+  // Ignore sub-category breakdowns (1(a), 2.1, 2.1(a), 3(b), 4(a)...)
+  if (srNo && !/^\d+$/.test(srNo)) return null
+
+  if (/qualified institutional|\bqibs?\b/.test(category)) return 'qib'
+  if (/non institutional|\bnii\b|\bnib\b/.test(category)) return 'nii'
+  if (/retail individual|\briis?\b/.test(category)) return 'retail'
+  if (/\bemployees?\b|\bemp\b/.test(category)) return 'employees'
+
+  // Fallback to top-level Sr.No if category wording differs
+  if (srNo === '1') return 'qib'
+  if (srNo === '2') return 'nii'
+  if (srNo === '3') return 'retail'
+  if (srNo === '4') return 'employees'
+
+  return null
+}
+
+/**
+ * Cleans NSE's update timestamp string (e.g. `"Updated as on 23-Dec-2026 17:00:00"` ->
+ * `"23-Dec-2026 17:00:00"`).
+ */
+function cleanUpdateTime(raw) {
+  const s = String(raw ?? '').trim()
+  if (!s) return null
+  return s.replace(/^(updated\s+)?as\s+on\s+/i, '').trim() || null
+}
+
+/**
+ * Parses an NSE issue-information JSON payload into normalized subscription figures.
+ * Returns `null` if no valid category figures are found (so callers never overwrite
+ * good saved data with empty results).
+ */
+export function parseNseSubscription(payload) {
+  if (!payload || typeof payload !== 'object') return null
+
+  const activeRows = Array.isArray(payload.activeCat?.dataList)
+    ? payload.activeCat.dataList
+    : []
+  const bidRows = Array.isArray(payload.bidDetails) ? payload.bidDetails : []
+  const rows = activeRows.length > 0 ? activeRows : bidRows
+  if (rows.length === 0) return null
+
+  const out = {
+    qib: null,
+    nii: null,
+    retail: null,
+    employees: null,
+    total: null,
+  }
+
+  let foundAny = false
+  for (const row of rows) {
+    const key = classifyRow(row)
+    if (!key) continue
+    // activeCat uses `noOfTotalMeant`; bidDetails uses `noOfTime`
+    const rawVal = row?.noOfTotalMeant ?? row?.noOfTime
+    const num = parseNseNumber(rawVal)
+    if (num === null) continue
+    out[key] = round2(num)
+    foundAny = true
+  }
+
+  if (!foundAny) return null
+
+  const asOf =
+    cleanUpdateTime(payload.activeCat?.updateTime) ||
+    cleanUpdateTime(payload.demandGraphALL?.timestamp) ||
+    cleanUpdateTime(payload.demandGraph?.timestamp) ||
+    null
+
+  return {
+    ...out,
+    as_of: asOf,
+  }
+}
+
+/**
+ * Merges freshly parsed NSE subscription figures into existing `subscription_data`
+ * without wiping existing fields such as `period_label` or `tracker_status`.
+ */
+export function mergeSubscriptionData(existing, parsed) {
+  const base = existing && typeof existing === 'object' ? existing : {}
+  if (!parsed) return base
+  return {
+    ...base,
+    total: parsed.total !== null ? parsed.total : (base.total ?? null),
+    qib: parsed.qib !== null ? parsed.qib : (base.qib ?? null),
+    nii: parsed.nii !== null ? parsed.nii : (base.nii ?? null),
+    retail: parsed.retail !== null ? parsed.retail : (base.retail ?? null),
+    employees: parsed.employees,
+    as_of: parsed.as_of ?? base.as_of ?? null,
+    tracker_status: base.tracker_status || 'Live Tracker',
+  }
+}

@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+/**
+ * sync-nse-subscription.mjs
+ *
+ * Fetches live combined (NSE + BSE) IPO subscription figures from NSE India for every
+ * OPEN IPO that has `ipo_details.nse_symbol` configured, and updates
+ * `ipo_details.subscription_data` and `ipo_details.subscription_synced_at` in Supabase.
+ *
+ * Env vars required:
+ *   SUPABASE_URL (or VITE_SUPABASE_URL)
+ *   SUPABASE_SERVICE_ROLE_KEY
+ *
+ * Optional flags:
+ *   --all       Sync every OPEN IPO with nse_symbol regardless of today's bidding window
+ *   --symbol=X  Sync only the given NSE symbol
+ *   --dry-run   Parse and log figures without writing to Supabase
+ */
+import { createClient } from '@supabase/supabase-js'
+import {
+  mergeSubscriptionData,
+  parseNseSubscription,
+} from '../src/utils/nseSubscription.js'
+
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+const args = new Set(process.argv.slice(2))
+const SYNC_ALL = args.has('--all')
+const DRY_RUN = args.has('--dry-run')
+const symbolArg = process.argv.find((a) => a.startsWith('--symbol='))
+const ONLY_SYMBOL = symbolArg ? symbolArg.slice('--symbol='.length).trim().toUpperCase() : null
+
+const NSE_HOSTS = ['https://www.nseindia.com', 'https://www.nseindia.in']
+const BROWSER_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  Accept: 'application/json, text/plain, */*',
+  'Accept-Language': 'en-US,en;q=0.9',
+  'Cache-Control': 'no-cache',
+  Pragma: 'no-cache',
+}
+
+function todayIst() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function extractCookies(response) {
+  const raw =
+    typeof response.headers.getSetCookie === 'function'
+      ? response.headers.getSetCookie()
+      : []
+  return raw.map((c) => c.split(';')[0]).filter(Boolean)
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function createNseSession(host) {
+  const res = await fetchWithTimeout(`${host}/`, {
+    headers: {
+      ...BROWSER_HEADERS,
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    },
+  })
+  const cookies = extractCookies(res)
+  // Also prime the market-data page cookie when available
+  try {
+    const res2 = await fetchWithTimeout(
+      `${host}/market-data/all-upcoming-issues-ipo`,
+      {
+        headers: {
+          ...BROWSER_HEADERS,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          ...(cookies.length ? { Cookie: cookies.join('; ') } : {}),
+        },
+      },
+    )
+    const more = extractCookies(res2)
+    return [...new Set([...cookies, ...more])].join('; ')
+  } catch {
+    return cookies.join('; ')
+  }
+}
+
+async function fetchNseIssuePayload(symbol, series = 'EQ') {
+  let lastError = null
+  for (const host of NSE_HOSTS) {
+    try {
+      const cookieHeader = await createNseSession(host)
+      const apiUrl = `${host}/api/ipo-detail?symbol=${encodeURIComponent(symbol)}&series=${encodeURIComponent(series)}`
+      const referer = `${host}/market-data/issue-information?symbol=${encodeURIComponent(symbol)}&series=${encodeURIComponent(series)}&type=Active`
+      const res = await fetchWithTimeout(apiUrl, {
+        headers: {
+          ...BROWSER_HEADERS,
+          Referer: referer,
+          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        },
+      })
+      if (!res.ok) {
+        lastError = new Error(`HTTP ${res.status} from ${apiUrl}`)
+        continue
+      }
+      const json = await res.json()
+      return json
+    } catch (err) {
+      lastError = err
+    }
+    await sleep(800)
+  }
+  throw lastError || new Error(`Failed to fetch NSE data for ${symbol}`)
+}
+
+async function main() {
+  if (!SUPABASE_URL || !SERVICE_KEY) {
+    console.error(
+      'Missing SUPABASE_URL (or VITE_SUPABASE_URL) and/or SUPABASE_SERVICE_ROLE_KEY.',
+    )
+    process.exit(1)
+  }
+
+  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+
+  const { data: rows, error } = await supabase
+    .from('ipo_details')
+    .select(
+      `
+      ipo_id,
+      nse_symbol,
+      nse_series,
+      subscription_data,
+      ipos!inner ( id, ipo_name, status, start_date, end_date )
+    `,
+    )
+    .not('nse_symbol', 'is', null)
+    .eq('ipos.status', 'OPEN')
+
+  if (error) {
+    console.error('Failed to query open IPOs:', error.message)
+    process.exit(1)
+  }
+
+  const today = todayIst()
+  const targets = (rows ?? []).filter((row) => {
+    const sym = String(row.nse_symbol || '').trim().toUpperCase()
+    if (!sym) return false
+    if (ONLY_SYMBOL && sym !== ONLY_SYMBOL) return false
+    if (SYNC_ALL || ONLY_SYMBOL) return true
+    const start = String(row.ipos?.start_date || '').slice(0, 10)
+    const end = String(row.ipos?.end_date || '').slice(0, 10)
+    if (!start || !end) return true
+    return start <= today && today <= end
+  })
+
+  if (targets.length === 0) {
+    console.log(
+      `No active OPEN IPOs with nse_symbol to sync (today IST: ${today}).`,
+    )
+    return
+  }
+
+  console.log(`Syncing ${targets.length} IPO(s) (today IST: ${today})...`)
+  let updatedCount = 0
+  let failedCount = 0
+
+  for (const row of targets) {
+    const symbol = String(row.nse_symbol).trim().toUpperCase()
+    const series = String(row.nse_series || 'EQ').trim().toUpperCase() || 'EQ'
+    const name = row.ipos?.ipo_name || symbol
+
+    try {
+      const payload = await fetchNseIssuePayload(symbol, series)
+      const parsed = parseNseSubscription(payload)
+      if (!parsed) {
+        console.warn(`[SKIP] ${name} (${symbol}): No subscription figures found in response.`)
+        continue
+      }
+
+      const merged = mergeSubscriptionData(row.subscription_data, parsed)
+      console.log(
+        `[OK] ${name} (${symbol}): Total=${merged.total}x QIB=${merged.qib}x NII=${merged.nii}x RII=${merged.retail}x EMP=${merged.employees ?? '-'} (as_of=${merged.as_of ?? 'n/a'})`,
+      )
+
+      if (!DRY_RUN) {
+        const { error: updateErr } = await supabase
+          .from('ipo_details')
+          .update({
+            subscription_data: merged,
+            subscription_synced_at: new Date().toISOString(),
+          })
+          .eq('ipo_id', row.ipo_id)
+        if (updateErr) throw updateErr
+      }
+      updatedCount += 1
+    } catch (err) {
+      failedCount += 1
+      console.error(`[FAIL] ${name} (${symbol}):`, err?.message || err)
+    }
+
+    await sleep(1000)
+  }
+
+  console.log(
+    `Done. Updated: ${updatedCount}, Failed: ${failedCount}${DRY_RUN ? ' (dry-run)' : ''}.`,
+  )
+  // Fail the workflow only if every single target failed
+  if (updatedCount === 0 && failedCount > 0) {
+    process.exit(1)
+  }
+}
+
+main().catch((err) => {
+  console.error('Unexpected sync error:', err)
+  process.exit(1)
+})

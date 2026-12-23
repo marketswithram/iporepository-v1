@@ -686,6 +686,12 @@ function buildIpoDetailsPayload(ipoId, ipoName, details) {
     faq_data: details.faq || details.faq_data || [],
     raw_json: details.raw_json ?? null,
     source: details.source || 'IPO Gyani',
+    ...('nse_symbol' in details
+      ? {
+          nse_symbol: details.nse_symbol || null,
+          nse_series: details.nse_series || 'EQ',
+        }
+      : {}),
   }
 }
 

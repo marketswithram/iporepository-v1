@@ -397,7 +397,10 @@ export function GmpSubscriptionTab({ model }) {
     { label: 'Retail Individual (RII)', value: sub.retail, accent: true },
     { label: 'Non-Institutional (NII / HNI)', value: sub.nii, accent: false },
     { label: 'Qualified Institutional (QIB)', value: sub.qib, accent: false },
+    { label: 'Employees (EMP)', value: sub.employees, accent: false },
   ]
+  const subAsOf =
+    sub.as_of && !hasThirdPartyRef(sub.as_of) ? String(sub.as_of).trim() : null
   const maxSub = Math.max(0, ...subCards.map((c) => toNum(c.value) ?? 0))
   return (
     <div className="space-y-6">
@@ -502,13 +505,14 @@ export function GmpSubscriptionTab({ model }) {
             <h3 className={CARD_TITLE}>Subscription Status</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {subPeriodLabel}
+              {subAsOf ? ` · Updated ${subAsOf}` : ''}
             </p>
           </div>
           <span className="text-xs font-semibold px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
             {subTrackerStatus}
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {subCards.map((c) => {
             const n = toNum(c.value)
             const width =

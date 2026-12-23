@@ -1,0 +1,128 @@
+{
+  "companyName": "SDE",
+  "bidDetails": [
+    {
+      "category": "Qualified Institutional Buyers(QIBs)",
+      "noOfSharesOffered": "112598278",
+      "noOfTime": "2.5002158558765883E-4",
+      "noOfsharesBid": "28152",
+      "srNo": "1"
+    },
+    {
+      "category": "Non Institutional Investors",
+      "noOfSharesOffered": "54955643",
+      "noOfTime": "0.19127351489636832",
+      "noOfsharesBid": "10511559",
+      "srNo": "2"
+    },
+    {
+      "category": "Retail Individual Investors(RIIs)",
+      "noOfSharesOffered": "36637095",
+      "noOfTime": "0.5472772882238617",
+      "noOfsharesBid": "20050650",
+      "srNo": "3"
+    },
+    {
+      "category": "Employees",
+      "noOfSharesOffered": "267857",
+      "noOfTime": "1.0578629641935808",
+      "noOfsharesBid": "283356",
+      "srNo": "4"
+    },
+    {
+      "category": "Total",
+      "noOfSharesOffered": "2.04458873E8",
+      "noOfTime": "0.15100208930526582",
+      "noOfsharesBid": "3.0873717E7",
+      "srNo": null
+    }
+  ],
+  "activeCat": {
+    "dataList": [
+      {
+        "category": "Category",
+        "noOfShareOffered": "No.of shares offered/reserved",
+        "noOfSharesBid": "No. of shares bid for",
+        "noOfTotalMeant": "No. of times of total meant for the category",
+        "srNo": "Sr.No."
+      },
+      {
+        "category": "Qualified Institutional Buyers(QIBs)",
+        "noOfShareOffered": "112598278",
+        "noOfSharesBid": "69156",
+        "noOfTotalMeant": "6.141834602479445E-4",
+        "srNo": "1"
+      },
+      {
+        "category": "Foreign Institutional Investors(FIIs)",
+        "noOfShareOffered": "",
+        "noOfSharesBid": "0",
+        "noOfTotalMeant": "",
+        "srNo": "1(a)"
+      },
+      {
+        "category": "Non Institutional Investors",
+        "noOfShareOffered": "54955643",
+        "noOfSharesBid": "16195968",
+        "noOfTotalMeant": "0.294709826250236",
+        "srNo": "2"
+      },
+      {
+        "category": "Non Institutional Investors(Bid amount of more than Ten Lakh Rupees)",
+        "noOfShareOffered": "36637096",
+        "noOfSharesBid": "8616654",
+        "noOfTotalMeant": "0.23518932832449385",
+        "srNo": "2.1"
+      },
+      {
+        "category": "Non Institutional Investors(Bid amount of more than Two Lakh Rupees upto Ten Lakh Rupees)",
+        "noOfShareOffered": "18318547",
+        "noOfSharesBid": "7579314",
+        "noOfTotalMeant": "0.41375082860010676",
+        "srNo": "2.2"
+      },
+      {
+        "category": "Retail Individual Investors(RIIs)",
+        "noOfShareOffered": "36637095",
+        "noOfSharesBid": "34607223",
+        "noOfTotalMeant": "0.9445951705505036",
+        "srNo": "3"
+      },
+      {
+        "category": "Cut Off",
+        "noOfShareOffered": "",
+        "noOfSharesBid": "31682322",
+        "noOfTotalMeant": "",
+        "srNo": "3(a)"
+      },
+      {
+        "category": "Employees",
+        "noOfShareOffered": "267857",
+        "noOfSharesBid": "578799",
+        "noOfTotalMeant": "2.160850752453735",
+        "srNo": "4"
+      },
+      {
+        "category": "Cut Off",
+        "noOfShareOffered": "",
+        "noOfSharesBid": "470781",
+        "noOfTotalMeant": "",
+        "srNo": "4(a)"
+      },
+      {
+        "category": "Total",
+        "noOfShareOffered": "2.04458873E8",
+        "noOfSharesBid": "5.1451146E7",
+        "noOfTotalMeant": "0.2516454543892551",
+        "srNo": null
+      }
+    ],
+    "heading": null,
+    "symbol": null,
+    "updateTime": "Updated as on 23-Dec-2026 17:00:00"
+  },
+  "demandGraphALL": {
+    "noOfTimesIssueSubscribed": "0.25",
+    "timestamp": "As on 23-Dec-2026 17:00:00 IST"
+  }
+}

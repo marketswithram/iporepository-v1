@@ -1,0 +1,56 @@
+name: Sync NSE Live Subscription
+
+on:
+  schedule:
+    # Runs every hour Mon-Fri from 04:00 to 13:00 UTC (09:30 to 18:30 IST)
+    - cron: '0 4-13 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      sync_all:
+        description: 'Sync all OPEN IPOs with an NSE symbol (ignore date window)'
+        type: boolean
+        required: false
+        default: false
+      symbol:
+        description: 'Optional single NSE symbol (e.g. SDE)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-nse-subscription
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Sync NSE subscription data to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.sync_all }}" = "true" ]; then
+            ARGS="$ARGS --all"
+          fi
+          if [ -n "${{ inputs.symbol }}" ]; then
+            ARGS="$ARGS --symbol=${{ inputs.symbol }}"
+          fi
+          node scripts/sync-nse-subscription.mjs $ARGS

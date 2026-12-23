@@ -20,6 +20,10 @@ import {
   ADMIN_BTN_SECONDARY,
   ADMIN_INPUT,
 } from '../../utils/adminUi'
+import {
+  formatNseIssueUrl,
+  parseNseIssueUrl,
+} from '../../utils/nseSubscription'
 
 const LABEL = 'block text-xs font-semibold text-slate-700 mb-1.5'
 const ERR_INPUT = '!border-red-400 focus:!ring-red-500 focus:!border-red-500'
@@ -70,8 +74,10 @@ function buildInitialForm(ipo) {
     subRetail: textVal(sub.retail),
     subNii: textVal(sub.nii),
     subQib: textVal(sub.qib),
+    subEmployees: textVal(sub.employees),
     subPeriodLabel: sub.period_label ?? '',
     subTrackerStatus: sub.tracker_status ?? '',
+    nseUrl: d.nse_symbol ? formatNseIssueUrl(d.nse_symbol, d.nse_series) : '',
   }
 }
 
@@ -175,11 +181,16 @@ export default function EditIpoModal({
       ['subRetail', 'Retail subscription'],
       ['subNii', 'NII / HNI subscription'],
       ['subQib', 'QIB subscription'],
+      ['subEmployees', 'Employees subscription'],
     ]) {
       const val = form[key].trim()
       if (val !== '' && isNaN(Number(val))) {
         e[key] = `${label} must be a valid number`
       }
+    }
+    if (form.nseUrl.trim() !== '' && !parseNseIssueUrl(form.nseUrl)) {
+      e.nseUrl =
+        'Enter a valid NSE symbol (e.g. SDE) or full issue-information URL containing ?symbol=...'
     }
     if (
       form.minPrice.trim() !== '' &&
@@ -223,14 +234,17 @@ export default function EditIpoModal({
       form.subRetail,
       form.subNii,
       form.subQib,
+      form.subEmployees,
       form.subPeriodLabel,
       form.subTrackerStatus,
+      form.nseUrl,
     ].some((v) => String(v ?? '').trim() !== '')
 
     let mergedDetails = null
     if (existing || hasDetailEdits) {
       const base = existing || {}
       const lotSizeNum = optNum(form.lotSize)
+      const parsedNse = parseNseIssueUrl(form.nseUrl)
       mergedDetails = {
         ...base,
         company_name: optText(form.companyName) || form.ipoName.trim(),
@@ -263,10 +277,15 @@ export default function EditIpoModal({
           retail: optNum(form.subRetail),
           nii: optNum(form.subNii),
           qib: optNum(form.subQib),
+          employees: optNum(form.subEmployees),
           period_label: optText(form.subPeriodLabel),
           tracker_status: optText(form.subTrackerStatus),
         },
         source: base.source || 'Manual entry',
+      }
+      if (parsedNse || 'nse_symbol' in base) {
+        mergedDetails.nse_symbol = parsedNse ? parsedNse.symbol : null
+        mergedDetails.nse_series = parsedNse ? parsedNse.series : 'EQ'
       }
     }
 
@@ -858,7 +877,7 @@ export default function EditIpoModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-4">
                   <div>
                     <label htmlFor="edit-sub-total" className={LABEL}>
                       Total (x)
@@ -928,6 +947,23 @@ export default function EditIpoModal({
                     )}
                   </div>
                   <div>
+                    <label htmlFor="edit-sub-emp" className={LABEL}>
+                      Employees (x)
+                    </label>
+                    <input
+                      id="edit-sub-emp"
+                      type="number"
+                      step="0.01"
+                      value={form.subEmployees}
+                      onChange={setField('subEmployees')}
+                      className={`${ADMIN_INPUT} ${errors.subEmployees ? ERR_INPUT : ''}`}
+                      disabled={saving}
+                    />
+                    {errors.subEmployees && (
+                      <p className={ERR_MSG}>{errors.subEmployees}</p>
+                    )}
+                  </div>
+                  <div>
                     <label htmlFor="edit-sub-period" className={LABEL}>
                       Period Label
                     </label>
@@ -955,6 +991,37 @@ export default function EditIpoModal({
                       disabled={saving}
                     />
                   </div>
+                </div>
+
+                <div className="pt-2">
+                  <label htmlFor="edit-nse-url" className={LABEL}>
+                    NSE Live Subscription URL or Symbol (for hourly auto-sync)
+                  </label>
+                  <input
+                    id="edit-nse-url"
+                    type="text"
+                    value={form.nseUrl}
+                    onChange={setField('nseUrl')}
+                    className={`${ADMIN_INPUT} ${errors.nseUrl ? ERR_INPUT : ''}`}
+                    placeholder="https://www.nseindia.in/market-data/issue-information?symbol=SDE&series=EQ&type=Active"
+                    disabled={saving}
+                  />
+                  {errors.nseUrl ? (
+                    <p className={ERR_MSG}>{errors.nseUrl}</p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {(() => {
+                        const parsed = parseNseIssueUrl(form.nseUrl)
+                        const syncedAt = ipo?.details?.subscription_synced_at
+                        const syncNote = syncedAt
+                          ? ` · Last synced: ${new Date(syncedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST`
+                          : ''
+                        return parsed
+                          ? `Will auto-sync symbol: ${parsed.symbol} (Series: ${parsed.series})${syncNote}`
+                          : `Paste the full NSE URL or bare symbol (e.g. SDE). Leave blank to disable auto-sync.${syncNote}`
+                      })()}
+                    </p>
+                  )}
                 </div>
               </div>
 
