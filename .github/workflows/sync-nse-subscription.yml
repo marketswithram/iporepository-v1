@@ -57,5 +57,5 @@ jobs:
           elif [ -n "$INPUT_SYMBOL" ]; then
             node scripts/sync-nse-subscription.mjs "--symbol=$INPUT_SYMBOL"
           else
-            node scripts/sync-nse-subscription.mjs --all
+            node scripts/sync-nse-subscription.mjs
           fi

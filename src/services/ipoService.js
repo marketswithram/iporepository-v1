@@ -2007,6 +2007,22 @@ export async function getAdminPeriod(params) {
   if (error?.code === 'PGRST202')
     throw new Error('Run Supabase migration 024 to enable admin reports.')
   if (error) throw error
+  if (params.p_view === 'ipos') {
+    const ids = (data.rows ?? []).map((row) => row.id).filter(Boolean)
+    if (ids.length) {
+      const { data: detailRows } = await supabase
+        .from('ipo_details')
+        .select('ipo_id, nse_symbol, nse_series')
+        .in('ipo_id', ids)
+      const byId = new Map((detailRows ?? []).map((d) => [d.ipo_id, d]))
+      data.rows = data.rows.map((row) => {
+        const d = byId.get(row.id)
+        return d
+          ? { ...row, nse_symbol: d.nse_symbol, nse_series: d.nse_series }
+          : row
+      })
+    }
+  }
   if (['performance', 'choices'].includes(params.p_view)) {
     const baseRows = data.rows.map((row) => ({
       ...row,

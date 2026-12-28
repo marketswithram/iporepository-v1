@@ -140,6 +140,7 @@ async function main() {
       ipo_id,
       nse_symbol,
       nse_series,
+      listing_date,
       subscription_data,
       ipos!inner ( id, ipo_name, status, start_date, end_date )
     `,
@@ -157,7 +158,15 @@ async function main() {
     const sym = String(row.nse_symbol || '').trim().toUpperCase()
     if (!sym) return false
     if (ONLY_SYMBOL && sym !== ONLY_SYMBOL) return false
-    if (SYNC_ALL || ONLY_SYMBOL) return true
+    if (ONLY_SYMBOL) return true
+    const listingDate = String(row.listing_date || '').slice(0, 10)
+    if (listingDate && listingDate <= today) {
+      console.log(
+        `[SKIP] ${row.ipos?.ipo_name || sym} (${sym}): listing date ${listingDate} already reached/passed (today IST ${today}).`,
+      )
+      return false
+    }
+    if (SYNC_ALL) return true
     const start = String(row.ipos?.start_date || '').slice(0, 10)
     const end = String(row.ipos?.end_date || '').slice(0, 10)
     if (!start || !end) return true

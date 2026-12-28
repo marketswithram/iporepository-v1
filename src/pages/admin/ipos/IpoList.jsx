@@ -143,6 +143,9 @@ export default function IpoList() {
                       IPO Name
                     </th>
                     <th className={ADMIN_TH} scope="col">
+                      NSE Symbol
+                    </th>
+                    <th className={ADMIN_TH} scope="col">
                       Price
                     </th>
                     <th className={ADMIN_TH} scope="col">
@@ -188,6 +191,23 @@ export default function IpoList() {
                             {ipo.completed_without_applications &&
                               ' · No one applied'}
                           </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-6 whitespace-nowrap">
+                        {ipo.nse_symbol ? (
+                          <span className="inline-block px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 rounded border border-emerald-200/80">
+                            {ipo.nse_symbol}
+                          </span>
+                        ) : ipo.status === 'OPEN' ? (
+                          <Link
+                            to={`/admin/ipos/${ipo.id}`}
+                            className="inline-block px-2 py-0.5 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded border border-amber-200/80 transition-colors"
+                            title="Add NSE symbol in Edit IPO so live subscription sync picks up this IPO"
+                          >
+                            Missing
+                          </Link>
+                        ) : (
+                          <span className="text-slate-400">—</span>
                         )}
                       </td>
                       <td className="py-3.5 px-6 whitespace-nowrap font-medium text-slate-800">
