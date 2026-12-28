@@ -387,7 +387,10 @@ export default function AdminListingPerformance() {
               {errors.subscriptionTimes ? (
                 <p className={ERROR_MSG}>{errors.subscriptionTimes}</p>
               ) : (
-                <p className={HELPER_MSG}>Shown as, for example, 69.43x.</p>
+                <p className={HELPER_MSG}>
+                  Shown as, for example, 69.43x. Auto-filled from IPO details
+                  after bidding closes (12:00 AM IST) if left blank.
+                </p>
               )}
             </div>
 
@@ -406,8 +409,13 @@ export default function AdminListingPerformance() {
                 placeholder="e.g. 8.5 or -4"
                 className={inputClass(errors.day3PerformancePercent)}
               />
-              {errors.day3PerformancePercent && (
+              {errors.day3PerformancePercent ? (
                 <p className={ERROR_MSG}>{errors.day3PerformancePercent}</p>
+              ) : (
+                <p className={HELPER_MSG}>
+                  Auto-filled from IPO GMP % after bidding closes (12:00 AM IST)
+                  if left blank.
+                </p>
               )}
             </div>
           </div>
@@ -540,11 +548,21 @@ export default function AdminListingPerformance() {
                       </td>
                       <td className="py-4 px-4 text-slate-700 font-medium">
                         {formatTimes(row.subscription_times)}
+                        {row.subscription_auto && (
+                          <span className="ml-1 text-xs font-normal text-slate-400">
+                            auto
+                          </span>
+                        )}
                       </td>
                       <td
                         className={`py-4 px-4 ${gainClass(row.day3_performance_percent)}`}
                       >
                         {formatSignedPercent(row.day3_performance_percent)}
+                        {row.day3_auto && (
+                          <span className="ml-1 text-xs font-normal text-slate-400">
+                            auto
+                          </span>
+                        )}
                       </td>
                       <td className="py-4 px-6 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">

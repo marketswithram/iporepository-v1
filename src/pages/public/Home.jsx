@@ -13,7 +13,11 @@ import HomeNewsSection from '../../components/news/HomeNewsSection'
 import HomeCalendarSection from '../../components/calendar/HomeCalendarSection'
 import HomeListingPerformanceSection from '../../components/ipo/HomeListingPerformanceSection'
 import { allotmentAction, ipoPhase, nowIst } from '../../utils/ipoPhase'
-import { sortByGmpPercentDesc } from '../../utils/ipoDisplay'
+import {
+  formatExchanges,
+  formatPriceBand,
+  sortByGmpPercentDesc,
+} from '../../utils/ipoDisplay'
 
 const FEATURES = [
   {
@@ -100,7 +104,7 @@ function CheckAllotment({ action }) {
 
 export default function Home() {
   const location = useLocation()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isAdmin } = useAuth()
 
   const [ipos, setIpos] = useState([])
   const [loading, setLoading] = useState(true)
@@ -277,15 +281,21 @@ export default function Home() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
             <Link
-              to="/register"
+              to={
+                isAuthenticated
+                  ? isAdmin
+                    ? '/admin/dashboard'
+                    : '/user/dashboard'
+                  : '/register'
+              }
               className="w-full sm:w-auto px-7 py-3 text-sm font-semibold rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 shadow-md transition"
             >
-              Get Started Free
+              {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
             </Link>
             <button
               type="button"
               onClick={() => scrollTo('ipos')}
-              className="w-full sm:w-auto px-7 py-3 text-sm font-semibold rounded-lg text-white border border-emerald-400/50 hover:bg-emerald-700/40 transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-7 py-3 text-sm font-semibold rounded-lg text-white bg-white/10 border border-white/60 hover:bg-white/20 hover:border-white shadow-sm backdrop-blur-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>View Available IPOs</span>
               <span>↓</span>
@@ -555,9 +565,13 @@ export default function Home() {
                               details.market_segment ||
                               'Mainboard'}
                           </span>
-                          <span className="text-slate-400 font-mono truncate">
-                            {ipo.ipo_code}
-                          </span>
+                          {(formatExchanges(details) ||
+                            details.company_details?.industry) && (
+                            <span className="text-slate-500 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded truncate">
+                              {formatExchanges(details) ||
+                                details.company_details?.industry}
+                            </span>
+                          )}
                         </div>
 
                         {isOpen ? (
@@ -632,10 +646,10 @@ export default function Home() {
                       <div className="grid grid-cols-2 gap-y-3.5 gap-x-2 text-xs border-b border-slate-100 pb-4 mb-4">
                         <div>
                           <p className="text-slate-400 text-[11px]">
-                            Issue Price
+                            Issue Price Band
                           </p>
                           <p className="font-bold text-slate-900 mt-0.5">
-                            {formatCurrency(ipo.ipo_price)}
+                            {formatPriceBand(details, ipo.ipo_price)}
                           </p>
                         </div>
                         <div>
@@ -746,6 +760,52 @@ export default function Home() {
               </Link>
             </div>
           )}
+
+          {/* GMP Disclaimer */}
+          <div
+            role="note"
+            className="mt-8 flex flex-col sm:flex-row sm:items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5 text-xs leading-relaxed text-slate-700"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+            >
+              <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            </svg>
+            <div className="space-y-1.5">
+              <p>
+                <strong className="font-semibold text-slate-900">
+                  GMP Disclaimer:
+                </strong>{' '}
+                Grey Market Premium (GMP) figures are unofficial, unverified,
+                and for informational purposes only. Do not make investment
+                decisions solely based on GMP.
+              </p>
+              <p>
+                IPO Tracer only shares IPO details for tracking and reference—we
+                are not registered with SEBI and do not offer investment advice.
+              </p>
+              <p>
+                Read the SEBI Advisory on Grey Market Premium (dated 16 December
+                2026) and Press Release No. 75/2026 (dated 23 November 2026){' '}
+                <a
+                  href="https://www.sebi.gov.in/legal/advisory-guidance/dec-2026/advisory-on-publication-and-dissemination-of-information-relating-to-grey-market-premium_106308.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-amber-900 underline decoration-amber-400 underline-offset-2 hover:text-amber-950"
+                >
+                  SEBI Advisory on Grey Market Premium
+                </a>
+                .
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

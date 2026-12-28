@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getPublicIpos } from '../../services/ipoService'
-import { formatCurrency, formatDate } from '../../utils/formatters'
+import { formatDate } from '../../utils/formatters'
+import { formatExchanges, formatPriceBand } from '../../utils/ipoDisplay'
 import { buildLoginRedirectPath } from '../../utils/authRedirect'
 import { isUpcomingIpo } from '../../utils/ipoPhase'
 
@@ -67,7 +68,13 @@ export default function PublicIpos() {
                 >
                   {ipo.ipo_name}
                 </Link>
-                <p className="text-xs text-gray-400 mt-0.5">{ipo.ipo_code}</p>
+                {(formatExchanges(ipo.details) ||
+                  ipo.details?.company_details?.industry) && (
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {formatExchanges(ipo.details) ||
+                      ipo.details?.company_details?.industry}
+                  </p>
+                )}
               </div>
               {isUpcomingIpo(ipo) ? (
                 <span className="badge badge-blue">Upcoming</span>
@@ -78,9 +85,9 @@ export default function PublicIpos() {
 
             <div className="space-y-1.5 text-sm text-gray-600 mb-4">
               <div className="flex justify-between">
-                <span>Price</span>
+                <span>Issue Price Band</span>
                 <span className="font-semibold text-gray-900">
-                  {formatCurrency(ipo.ipo_price)}
+                  {formatPriceBand(ipo.details, ipo.ipo_price)}
                 </span>
               </div>
               <div className="flex justify-between">

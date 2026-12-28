@@ -206,10 +206,11 @@ function ArchiveTable({ rows }) {
                                     {row.ipo_name}               {' '}
                 </Link>
                                {' '}
-                <div className="mt-1 text-xs font-normal text-slate-500">
-                                    {row.ipo_code}
-                  {row.segment && ` · ${row.segment}`}               {' '}
-                </div>
+                {row.segment && (
+                  <div className="mt-1 text-xs font-normal text-slate-500">
+                    {row.segment}
+                  </div>
+                )}
                              {' '}
               </th>
                            {' '}

@@ -161,7 +161,13 @@ async function main() {
     const start = String(row.ipos?.start_date || '').slice(0, 10)
     const end = String(row.ipos?.end_date || '').slice(0, 10)
     if (!start || !end) return true
-    return start <= today && today <= end
+    const inWindow = start <= today && today <= end
+    if (!inWindow) {
+      console.log(
+        `[SKIP] ${row.ipos?.ipo_name || sym} (${sym}): bidding window ${start}..${end} does not include today IST ${today}.`,
+      )
+    }
+    return inWindow
   })
 
   if (targets.length === 0) {

@@ -2,6 +2,9 @@
 //
 // Per IPO, two values come from the IPO record (list date, issue price per share) and four are entered by an
 // admin: list price, listing gain %, subscription (x) and day 3 performance %.
+// Once an IPO's bidding period closes (12:00 AM IST after end_date), subscription_times and
+// day3_performance_percent automatically fall back to ipo_details when not manually entered.
+import { normalizeIso, todayIso } from './ipoCalendar.js'
 
 export const DASH = '—'
 
@@ -159,6 +162,69 @@ export function validatePerformanceForm(form) {
       'Enter at least one value (list price, listing gain, subscription or Day 3 GMP %).'
 
   return errors
+}
+
+/** True once the bidding closing day has passed (12:00 AM IST) or the IPO status is closed/processing/completed. */
+export function isBiddingClosedByMidnightIst(
+  endDate,
+  status,
+  todayIst = todayIso(),
+) {
+  const st = String(status || '').toUpperCase()
+  if (['CLOSED', 'PROCESSING', 'COMPLETED'].includes(st)) return true
+  const end = normalizeIso(endDate)
+  return Boolean(end && todayIst && end < todayIst)
+}
+
+/** Parse total subscription multiple from ipo_details.subscription_data (e.g. "69.43x" -> 69.43). */
+export function parseSubscriptionTimes(subscriptionData) {
+  const raw = subscriptionData?.total
+  if (raw === null || raw === undefined) return null
+  const cleaned =
+    typeof raw === 'string'
+      ? raw.replace(/[,+\s]/g, '').replace(/(?:times|[x×])$/i, '')
+      : raw
+  const n = toNumber(cleaned)
+  return n !== null && n >= 0 ? round2(n) : null
+}
+
+/** Parse GMP % from ipo_details.gmp_data (e.g. "+8.5%" -> 8.5). */
+export function parseGmpPercent(gmpData) {
+  const raw = gmpData?.premium_percentage
+  if (raw === null || raw === undefined) return null
+  const cleaned =
+    typeof raw === 'string' ? raw.replace(/[%,+\s]/g, '') : raw
+  const n = toNumber(cleaned)
+  if (n === null || n < LIMITS.percentMin || n > LIMITS.percentMax) return null
+  return round2(n)
+}
+
+/**
+ * Fill null subscription_times / day3_performance_percent from ipo_details once bidding closes at 12:00 AM IST.
+ * Manual values entered by an admin always take precedence.
+ */
+export function applyAutoListingMetrics(row, details, meta, todayIst) {
+  const closed = isBiddingClosedByMidnightIst(
+    meta?.end_date ?? row?.end_date,
+    meta?.status ?? row?.status,
+    todayIst,
+  )
+  if (!closed || !details) return row
+
+  const autoSub = parseSubscriptionTimes(details.subscription_data)
+  const autoGmp = parseGmpPercent(details.gmp_data)
+  const hasManualSub = toNumber(row?.subscription_times) !== null
+  const hasManualDay3 = toNumber(row?.day3_performance_percent) !== null
+
+  return {
+    ...row,
+    subscription_times: hasManualSub ? row.subscription_times : autoSub,
+    subscription_auto: !hasManualSub && autoSub !== null,
+    day3_performance_percent: hasManualDay3
+      ? row.day3_performance_percent
+      : autoGmp,
+    day3_auto: !hasManualDay3 && autoGmp !== null,
+  }
 }
 
 /** Database row for a valid form: empty fields become null. */

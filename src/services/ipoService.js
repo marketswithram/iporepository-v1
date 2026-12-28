@@ -1,7 +1,15 @@
 import { supabase } from '../lib/supabaseClient'
 import { splitProfit } from '../utils/incentiveSplit'
 import { sanitizeSearch } from '../utils/ipoNews'
-import { issuePriceOf } from '../utils/listingPerformance'
+import {
+  applyAutoListingMetrics,
+  issuePriceOf,
+} from '../utils/listingPerformance'
+import { mapRawIpoToCanonical } from '../utils/ipoFieldMapper'
+import {
+  subscriptionChanges,
+  updatedSubscription,
+} from '../utils/subscriptionUpdate'
 
 // ---- PUBLIC ----
 export async function getOpenIpos() {
@@ -12,7 +20,8 @@ export async function getOpenIpos() {
         `
         id, ipo_code, ipo_name, ipo_price, start_date, end_date, status, created_at,
         ipo_details (
-          company_name, ipo_type, market_segment, issue_size, lot_size, min_investment, gmp_data
+          company_name, ipo_type, market_segment, exchanges, min_price, max_price,
+          issue_size, lot_size, min_investment, gmp_data, company_details
         )
       `,
       )
@@ -51,7 +60,8 @@ export async function getPublicIpos({ page = 1, pageSize = 10 } = {}) {
         `
         id, ipo_code, ipo_name, ipo_price, start_date, end_date, status, created_at,
         ipo_details (
-          company_name, ipo_type, market_segment, issue_size, lot_size, min_investment, gmp_data
+          company_name, ipo_type, market_segment, exchanges, min_price, max_price,
+          issue_size, lot_size, min_investment, gmp_data, company_details
         )
       `,
         { count: 'exact' },
@@ -91,7 +101,36 @@ export async function getPublicIpos({ page = 1, pageSize = 10 } = {}) {
 
 export async function getHomeIpos() {
   const { data, error } = await supabase.rpc('get_public_ipo_directory')
-  if (!error) return data ?? [] // Keep the existing directory available while migration 022 is being rolled out.
+  if (!error) {
+    const rows = data ?? []
+    const ids = rows.map((row) => row.id).filter(Boolean)
+    if (!ids.length) return rows
+
+    // get_public_ipo_directory may omit price band / exchange / sector fields; enrich from ipo_details.
+    const { data: extraDetails } = await supabase
+      .from('ipo_details')
+      .select('ipo_id, min_price, max_price, exchanges, company_details')
+      .in('ipo_id', ids)
+
+    if (!extraDetails?.length) return rows
+    const byId = new Map(extraDetails.map((d) => [d.ipo_id, d]))
+    return rows.map((row) => {
+      const extra = byId.get(row.id)
+      if (!extra) return row
+      const d = row.details || {}
+      return {
+        ...row,
+        details: {
+          ...d,
+          min_price: d.min_price ?? extra.min_price,
+          max_price: d.max_price ?? extra.max_price,
+          exchanges: d.exchanges ?? extra.exchanges,
+          company_details: d.company_details ?? extra.company_details,
+        },
+      }
+    })
+  }
+  // Keep the existing directory available while migration 022 is being rolled out.
   if (error.code !== 'PGRST202') throw error
   return getAllPublicIpos()
 }
@@ -141,7 +180,8 @@ export async function getAllPublicIpos() {
         `
         id, ipo_code, ipo_name, ipo_price, start_date, end_date, status, overall_profit, completed_at, created_at,
         ipo_details (
-          company_name, ipo_type, market_segment, issue_size, lot_size, min_investment, gmp_data,
+          company_name, ipo_type, market_segment, exchanges, min_price, max_price,
+          issue_size, lot_size, min_investment, gmp_data, company_details,
           allotment_date, refund_date, demat_credit_date, listing_date,
           registrar:issue_details->registrar
         )
@@ -645,7 +685,7 @@ export async function createIpo({
   })
 }
 
-function buildIpoDetailsPayload(ipoId, ipoName, details) {
+function buildIpoDetailsPayload(ipoId, ipoName, details, subscription) {
   return {
     ipo_id: ipoId,
     company_name: details.company_name || ipoName,
@@ -674,7 +714,7 @@ function buildIpoDetailsPayload(ipoId, ipoName, details) {
     demat_credit_date: details.demat_credit_date || null,
     listing_date: details.listing_date || null,
     gmp_data: details.gmp || details.gmp_data || {},
-    subscription_data: details.subscription || details.subscription_data || {},
+    ...(subscription !== undefined ? { subscription_data: subscription } : {}),
     reservation_quota: details.reservation_quota || {},
     issue_details: details.issue_details || {},
     lot_size_details: details.lot_size_details || [],
@@ -704,6 +744,14 @@ export async function createIpoWithDetails({
   createdBy,
   details = null,
 }) {
+  if (details) {
+    const draft = details.subscription ?? details.subscription_data ?? {}
+    const subscription = updatedSubscription(
+      {},
+      subscriptionChanges({}, draft, true),
+    )
+    if (subscription) details = { ...details, subscription }
+  }
   // 1. Try atomic RPC create_ipo_with_details
   try {
     const { data: rpcData, error: rpcError } = await supabase.rpc(
@@ -752,7 +800,12 @@ export async function createIpoWithDetails({
 
   if (details && ipo?.id) {
     try {
-      const detailsPayload = buildIpoDetailsPayload(ipo.id, ipoName, details)
+      const detailsPayload = buildIpoDetailsPayload(
+        ipo.id,
+        ipoName,
+        details,
+        details.subscription,
+      )
 
       const { error: detailsErr } = await supabase
         .from('ipo_details')
@@ -782,6 +835,7 @@ export async function updateIpoWithDetails({
   startDate,
   endDate,
   details = null,
+  previousDetails = null,
 }) {
   const cleanName = ipoName.trim()
   const { error: ipoErr } = await supabase
@@ -798,14 +852,71 @@ export async function updateIpoWithDetails({
 
   if (details) {
     const detailsPayload = buildIpoDetailsPayload(ipoId, cleanName, details)
-    const { error: detailsErr } = await supabase
-      .from('ipo_details')
-      .upsert(detailsPayload, { onConflict: 'ipo_id' })
-
-    if (detailsErr) throw detailsErr
+    const prior = previousDetails?.subscription_data ?? {}
+    const imported = details.subscription !== undefined
+    // Compare a re-import with its original input: NSE can have newer figures
+    // than the JSON prefilled in the editor.
+    const baseline =
+      imported && previousDetails?.raw_json?.subscription
+        ? mapRawIpoToCanonical(previousDetails.raw_json).details.subscription
+        : prior
+    const changes = subscriptionChanges(
+      baseline,
+      details.subscription ?? details.subscription_data ?? {},
+      imported,
+    )
+    await saveIpoDetails(detailsPayload, previousDetails, changes)
   }
 
   return getAdminIpoDetail(ipoId)
+}
+
+async function saveIpoDetails(payload, previousDetails, changes) {
+  let expected = previousDetails?.subscription_data ?? null
+  let subscription = updatedSubscription(expected ?? {}, changes)
+  if (!previousDetails || !subscription) {
+    // For unrelated saves, omitting the column leaves a concurrent NSE update intact.
+    const row = subscription
+      ? { ...payload, subscription_data: subscription }
+      : payload
+    const { error } = await supabase
+      .from('ipo_details')
+      .upsert(row, { onConflict: 'ipo_id' })
+    if (error) throw error
+    return
+  }
+
+  // Merge just the edited fields into a newer quote if NSE wrote while the
+  // form was open. Match the whole JSON value to avoid a read/write race.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const row = subscription
+      ? { ...payload, subscription_data: subscription }
+      : payload
+    let query = supabase
+      .from('ipo_details')
+      .update(row)
+      .eq('ipo_id', payload.ipo_id)
+    if (subscription) {
+      query =
+        expected === null
+          ? query.is('subscription_data', null)
+          : query.filter('subscription_data', 'eq', JSON.stringify(expected))
+    }
+    const { data, error } = await query.select('ipo_id').maybeSingle()
+    if (error) throw error
+    if (data) return
+    if (attempt === 0) {
+      const { data: latest, error: readError } = await supabase
+        .from('ipo_details')
+        .select('subscription_data')
+        .eq('ipo_id', payload.ipo_id)
+        .single()
+      if (readError) throw readError
+      expected = latest.subscription_data
+      subscription = updatedSubscription(expected ?? {}, changes)
+    }
+  }
+  throw new Error('Subscription data changed again while saving. Please retry.')
 }
 
 export async function getIpoWithDetails(ipoId) {
@@ -1281,15 +1392,7 @@ export async function getAdminUsers({
     query = query.or(
       `username.ilike.%${search}%,full_name.ilike.%${search}%,email.ilike.%${search}%`,
     )
-  if (approvalStatus) {
-    if (approvalStatus === 'PENDING') {
-      query = query.or('is_approved.is.false,approval_status.eq.PENDING')
-    } else if (approvalStatus === 'APPROVED') {
-      query = query.eq('is_approved', true)
-    } else {
-      query = query.eq('approval_status', approvalStatus)
-    }
-  }
+  if (approvalStatus) query = query.eq('approval_status', approvalStatus)
   const { data, error, count } = await query
     .order('created_at', { ascending: false })
     .range(from, from + pageSize - 1)
@@ -1650,123 +1753,17 @@ export async function adminCreateUser({
   fullName,
   role = 'user',
 }) {
-  const cleanEmail = email.trim().toLowerCase()
-  const cleanUsername = username.trim().toLowerCase()
-  const cleanFullName = fullName.trim() // 1. Pre-validation for duplicate username or email
-
-  try {
-    const { data: existingUser } = await supabase
-      .from('profiles')
-      .select('id, username, email')
-      .or(`email.eq.${cleanEmail},username.eq.${cleanUsername}`)
-      .maybeSingle()
-
-    if (existingUser) {
-      if (existingUser.email?.toLowerCase() === cleanEmail) {
-        return { error: 'A user with this email address already exists.' }
-      }
-      if (existingUser.username?.toLowerCase() === cleanUsername) {
-        return { error: 'A user with this username already exists.' }
-      }
-    }
-  } catch {
-    // Continue
-  } // 2. Primary: Create user via isolated Supabase client using official GoTrue Auth API
-  // This guarantees full GoTrue schema integrity (tokens, password encryption, auth.identities)
-  // preventing 500 "Database error querying schema" on login, without signing out the current admin.
-
-  try {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-    const { createClient } = await import('@supabase/supabase-js')
-    const tempClient = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
-
-    const { data: signUpData, error: signUpError } =
-      await tempClient.auth.signUp({
-        email: cleanEmail,
-        password: password,
-        options: {
-          data: {
-            username: cleanUsername,
-            full_name: cleanFullName,
-            role: role,
-            is_approved: true,
-          },
-        },
-      })
-
-    if (signUpError) {
-      throw signUpError
-    }
-
-    const newUserId = signUpData?.user?.id
-    if (newUserId) {
-      // Ensure profile record is immediately active and approved
-      await supabase.from('profiles').upsert({
-        id: newUserId,
-        username: cleanUsername,
-        full_name: cleanFullName,
-        email: cleanEmail,
-        role: role,
-        is_active: true,
-        is_approved: true,
-        approval_status: 'APPROVED',
-        approved_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }) // Log in user activity history
-
-      await logUserActivity({
-        userId: newUserId,
-        actionType: 'CREATED_AND_APPROVED',
-        actionTitle: 'Account Created & Auto-Approved',
-        details: `Account for ${cleanFullName} (@${cleanUsername}) was created by administrator with instant approval.`,
-        metadata: {
-          username: cleanUsername,
-          email: cleanEmail,
-          role,
-          auto_approved: true,
-        },
-      })
-
-      return {
-        success: true,
-        user_id: newUserId,
-        email: cleanEmail,
-        username: cleanUsername,
-        full_name: cleanFullName,
-      }
-    }
-  } catch (authErr) {
-    console.warn('Isolated auth.signUp error, falling back to RPC:', authErr) // 3. Fallback: Try RPC admin_create_user
-    try {
-      const { data, error } = await supabase.rpc('admin_create_user', {
-        p_email: cleanEmail,
-        p_password: password,
-        p_username: cleanUsername,
-        p_full_name: cleanFullName,
-        p_role: role,
-      })
-      if (!error && data?.success) {
-        await logUserActivity({
-          userId: data.user_id,
-          actionType: 'CREATED_AND_APPROVED',
-          actionTitle: 'Account Created & Auto-Approved',
-          details: `Account for ${cleanFullName} (@${cleanUsername}) was created by administrator.`,
-          metadata: { username: cleanUsername, email: cleanEmail, role },
-        })
-        return data
-      }
-      return {
-        error: error?.message || authErr?.message || 'Failed to create user',
-      }
-    } catch (rpcErr) {
-      return {
-        error: authErr?.message || rpcErr?.message || 'Failed to create user',
-      }
-    }
+  const { data, error } = await supabase.rpc('admin_create_user', {
+    p_email: email.trim().toLowerCase(),
+    p_password: password,
+    p_username: username.trim().toLowerCase(),
+    p_full_name: fullName.trim(),
+    p_role: role,
+  })
+  if (error || !data?.success) {
+    return { error: error?.message || data?.error || 'Failed to create user.' }
   }
+  return data
 }
 
 export async function getAdminUserDetail(userId) {
@@ -2011,12 +2008,33 @@ export async function getAdminPeriod(params) {
     throw new Error('Run Supabase migration 024 to enable admin reports.')
   if (error) throw error
   if (['performance', 'choices'].includes(params.p_view)) {
-    data.rows = data.rows.map((row) => ({
+    const baseRows = data.rows.map((row) => ({
       ...row,
       ...row.performance,
       ipo_id: row.id,
       issue_price: issuePriceOf(row),
     }))
+    const ids = baseRows.map((row) => row.ipo_id).filter(Boolean)
+    if (ids.length) {
+      const [{ data: detailRows }, { data: ipoRows }] = await Promise.all([
+        supabase
+          .from('ipo_details')
+          .select('ipo_id, subscription_data, gmp_data')
+          .in('ipo_id', ids),
+        supabase.from('ipos').select('id, end_date, status').in('id', ids),
+      ])
+      const detailsById = new Map((detailRows ?? []).map((d) => [d.ipo_id, d]))
+      const metaById = new Map((ipoRows ?? []).map((i) => [i.id, i]))
+      data.rows = baseRows.map((row) =>
+        applyAutoListingMetrics(
+          row,
+          detailsById.get(row.ipo_id),
+          metaById.get(row.ipo_id),
+        ),
+      )
+    } else {
+      data.rows = baseRows
+    }
   }
   return data
 }

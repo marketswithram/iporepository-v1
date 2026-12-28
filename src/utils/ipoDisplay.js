@@ -254,6 +254,7 @@ export function buildFinancialView(fin) {
  */
 export function buildDisplayModel({
   ipo_price,
+  status,
   start_date,
   end_date,
   details,
@@ -261,6 +262,7 @@ export function buildDisplayModel({
   const d = details || {}
   return {
     ipo_price,
+    status,
     start_date,
     end_date,
     d,
@@ -276,4 +278,28 @@ export function buildDisplayModel({
     docs: d.official_documents || {},
     faqs: d.faq_data || d.faq || [],
   }
+}
+
+/** Issue price band ("₹252 – ₹265", or single price if min/max match or only one is set). */
+export function formatPriceBand(details, fallbackPrice) {
+  const d = details || {}
+  const min = toNum(d.min_price)
+  const max = toNum(d.max_price)
+  if (min !== null && max !== null) {
+    return min === max ? fmtRupees(max) : `${fmtRupees(min)} – ${fmtRupees(max)}`
+  }
+  if (max !== null) return fmtRupees(max)
+  if (min !== null) return fmtRupees(min)
+  return fmtRupees(fallbackPrice)
+}
+
+/** Listing exchange label ("NSE / BSE"), or null when not recorded. */
+export function formatExchanges(details) {
+  const raw = details?.exchanges
+  if (Array.isArray(raw)) {
+    const clean = raw.map((e) => String(e || '').trim()).filter(Boolean)
+    return clean.length ? clean.join(' / ') : null
+  }
+  if (typeof raw === 'string' && raw.trim()) return raw.trim()
+  return null
 }

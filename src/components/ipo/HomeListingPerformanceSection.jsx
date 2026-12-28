@@ -114,11 +114,6 @@ export default function HomeListingPerformanceSection() {
                           >
                             {row.ipo_name}
                           </Link>
-                          {row.ipo_code && (
-                            <span className="ml-2 text-[10px] font-mono text-slate-400">
-                              {row.ipo_code}
-                            </span>
-                          )}
                         </td>
                         <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
                           {formatDate(row.listing_date)}

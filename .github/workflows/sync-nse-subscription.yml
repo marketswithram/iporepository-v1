@@ -45,12 +45,17 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_SYNC_ALL: ${{ inputs.sync_all }}
+          INPUT_SYMBOL: ${{ inputs.symbol }}
         run: |
-          ARGS=""
-          if [ "${{ inputs.sync_all }}" = "true" ]; then
-            ARGS="$ARGS --all"
+          if [ "$INPUT_SYNC_ALL" = "true" ]; then
+            if [ -n "$INPUT_SYMBOL" ]; then
+              node scripts/sync-nse-subscription.mjs --all "--symbol=$INPUT_SYMBOL"
+            else
+              node scripts/sync-nse-subscription.mjs --all
+            fi
+          elif [ -n "$INPUT_SYMBOL" ]; then
+            node scripts/sync-nse-subscription.mjs "--symbol=$INPUT_SYMBOL"
+          else
+            node scripts/sync-nse-subscription.mjs --all
           fi
-          if [ -n "${{ inputs.symbol }}" ]; then
-            ARGS="$ARGS --symbol=${{ inputs.symbol }}"
-          fi
-          node scripts/sync-nse-subscription.mjs $ARGS

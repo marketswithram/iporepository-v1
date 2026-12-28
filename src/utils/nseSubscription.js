@@ -7,6 +7,8 @@
  * falling back to `bidDetails` (NSE-only) only if `activeCat.dataList` is missing/empty.
  */
 
+import { subscriptionTimestampMs } from './subscriptionDisplay.js'
+
 const VALID_SYMBOL_RE = /^[A-Z0-9&_-]{1,30}$/
 const VALID_SERIES_RE = /^[A-Z0-9]{1,6}$/
 
@@ -44,9 +46,7 @@ export function parseNseIssueUrl(input) {
       return null
     }
     const symbol = (url.searchParams.get('symbol') || '').trim().toUpperCase()
-    const series = (url.searchParams.get('series') || 'EQ')
-      .trim()
-      .toUpperCase()
+    const series = (url.searchParams.get('series') || 'EQ').trim().toUpperCase()
     if (!VALID_SYMBOL_RE.test(symbol)) return null
     if (!VALID_SERIES_RE.test(series)) return null
     return { symbol, series }
@@ -59,9 +59,14 @@ export function parseNseIssueUrl(input) {
 
 /** Builds the canonical NSE issue-information URL for display in the Admin modal. */
 export function formatNseIssueUrl(symbol, series = 'EQ') {
-  const sym = String(symbol ?? '').trim().toUpperCase()
+  const sym = String(symbol ?? '')
+    .trim()
+    .toUpperCase()
   if (!sym) return ''
-  const ser = String(series || 'EQ').trim().toUpperCase() || 'EQ'
+  const ser =
+    String(series || 'EQ')
+      .trim()
+      .toUpperCase() || 'EQ'
   return `https://www.nseindia.in/market-data/issue-information?symbol=${encodeURIComponent(sym)}&series=${encodeURIComponent(ser)}&type=Active`
 }
 
@@ -71,11 +76,11 @@ export function formatNseIssueUrl(symbol, series = 'EQ') {
  * (`1` = QIB, `2` = NII, `3` = RII, `4` = Employees). Skips sub-rows like `1(a)`, `2.1`, `3(a)`.
  */
 function classifyRow(row) {
-  const category = String(row?.category ?? '').trim().toLowerCase()
+  const category = String(row?.category ?? '')
+    .trim()
+    .toLowerCase()
   const srNo =
-    row?.srNo === null || row?.srNo === undefined
-      ? ''
-      : String(row.srNo).trim()
+    row?.srNo === null || row?.srNo === undefined ? '' : String(row.srNo).trim()
 
   // Header row in activeCat.dataList
   if (category === 'category' || srNo.toLowerCase() === 'sr.no.') return null
@@ -163,17 +168,32 @@ export function parseNseSubscription(payload) {
  * Merges freshly parsed NSE subscription figures into existing `subscription_data`
  * without wiping existing fields such as `period_label` or `tracker_status`.
  */
-export function mergeSubscriptionData(existing, parsed) {
+export function mergeSubscriptionData(
+  existing,
+  parsed,
+  receivedAt = new Date().toISOString(),
+) {
   const base = existing && typeof existing === 'object' ? existing : {}
   if (!parsed) return base
-  return {
-    ...base,
+  const incomingTime = subscriptionTimestampMs(parsed.as_of)
+  const savedTime = subscriptionTimestampMs(base.as_of)
+  if (incomingTime !== null && savedTime !== null && incomingTime < savedTime)
+    return base
+
+  const figures = {
     total: parsed.total !== null ? parsed.total : (base.total ?? null),
     qib: parsed.qib !== null ? parsed.qib : (base.qib ?? null),
     nii: parsed.nii !== null ? parsed.nii : (base.nii ?? null),
     retail: parsed.retail !== null ? parsed.retail : (base.retail ?? null),
     employees: parsed.employees,
-    as_of: parsed.as_of ?? base.as_of ?? null,
+  }
+  const changed = Object.entries(figures).some(
+    ([key, value]) => parseNseNumber(value) !== parseNseNumber(base[key]),
+  )
+  return {
+    ...base,
+    ...figures,
+    as_of: parsed.as_of || (changed ? receivedAt : base.as_of || receivedAt),
     tracker_status: base.tracker_status || 'Live Tracker',
   }
 }

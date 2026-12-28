@@ -3,7 +3,7 @@ import { useLocation, useParams, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { getIpoWithDetails } from '../../services/ipoService'
 import { formatDate, getIpoStatusLabel } from '../../utils/formatters'
-import { buildDisplayModel } from '../../utils/ipoDisplay'
+import { buildDisplayModel, formatExchanges } from '../../utils/ipoDisplay'
 import { buildLoginRedirectPath } from '../../utils/authRedirect'
 import { isBiddingOver, ipoPhase } from '../../utils/ipoPhase'
 import {
@@ -168,9 +168,16 @@ export default function PublicIpoDetails() {
                                 {d.ipo_type || 'IPO'}             {' '}
               </span>
                            {' '}
-              <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-500">
-                                {ipo.ipo_code}             {' '}
-              </span>
+              {formatExchanges(d) && (
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600">
+                  {formatExchanges(d)}
+                </span>
+              )}
+              {d.company_details?.industry && (
+                <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-200/70">
+                  {d.company_details.industry}
+                </span>
+              )}
                            {' '}
               {isOpen && !biddingOver && (
                 <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">

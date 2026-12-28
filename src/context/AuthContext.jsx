@@ -56,7 +56,14 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [fetchProfile])
 
-  const signUp = async ({ email, password, username, fullName, panNumber }) => {
+  const signUp = async ({
+    email,
+    password,
+    username,
+    fullName,
+    panNumber,
+    registrationPass,
+  }) => {
     return supabase.auth.signUp({
       email,
       password,
@@ -64,6 +71,7 @@ export function AuthProvider({ children }) {
         data: {
           username,
           full_name: fullName,
+          registration_pass: registrationPass,
           // Optional — only sent when the user entered a PAN
           ...(panNumber ? { pan_number: panNumber } : {}),
         },

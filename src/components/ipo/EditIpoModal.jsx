@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { updateIpoWithDetails } from '../../services/ipoService'
 import { formatCurrency } from '../../utils/formatters'
 import { normalizeIso } from '../../utils/ipoCalendar'
+import { normalizeNumber } from '../../utils/ipoNormalizers'
 import { safeParseIpoJson } from '../../utils/ipoJsonParser'
 import { validateIpoJson } from '../../utils/ipoJsonValidator'
 import {
@@ -70,11 +71,11 @@ function buildInitialForm(ipo) {
     gmpEstListing: textVal(gmp.estimated_listing_price),
     gmpProfitPerLot: textVal(gmp.estimated_profit_per_lot),
     gmpUpdatedLabel: gmp.source_update_label ?? '',
-    subTotal: textVal(sub.total),
-    subRetail: textVal(sub.retail),
-    subNii: textVal(sub.nii),
-    subQib: textVal(sub.qib),
-    subEmployees: textVal(sub.employees),
+    subTotal: textVal(normalizeNumber(sub.total)),
+    subRetail: textVal(normalizeNumber(sub.retail)),
+    subNii: textVal(normalizeNumber(sub.nii)),
+    subQib: textVal(normalizeNumber(sub.qib)),
+    subEmployees: textVal(normalizeNumber(sub.employees)),
     subPeriodLabel: sub.period_label ?? '',
     subTrackerStatus: sub.tracker_status ?? '',
     nseUrl: d.nse_symbol ? formatNseIssueUrl(d.nse_symbol, d.nse_series) : '',
@@ -95,15 +96,16 @@ function PriceChangeWarning({ count, currentPrice, nextPrice }) {
 
   return (
     <div className="flex items-start gap-2.5 p-3 rounded-xl text-xs bg-amber-50 text-amber-900 border border-amber-200">
-      <span aria-hidden="true">⚠</span>
+            <span aria-hidden="true"></span>     {' '}
       <span>
-        This IPO already has <strong>{count}</strong> application
-        {count === 1 ? '' : 's'}. Changing the IPO price from{' '}
-        <strong>{formatCurrency(currentPrice)}</strong> to{' '}
-        <strong>{formatCurrency(n)}</strong> updates the IPO record and future
-        applications; existing applications keep their recorded contribution
-        amounts.
+                This IPO already has <strong>{count}</strong> application      
+          {count === 1 ? '' : 's'}. Changing the IPO price from        {' '}
+        <strong>{formatCurrency(currentPrice)}</strong> to        {' '}
+        <strong>{formatCurrency(n)}</strong> updates the IPO record and future  
+              applications; existing applications keep their recorded
+        contribution         amounts.      {' '}
       </span>
+         {' '}
     </div>
   )
 }
@@ -125,13 +127,10 @@ export default function EditIpoModal({
   const [form, setForm] = useState(() => buildInitialForm(ipo))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
-  const [apiError, setApiError] = useState('')
+  const [apiError, setApiError] = useState('') // JSON update state
 
-  // JSON update state
   const [jsonInput, setJsonInput] = useState(() =>
-    ipo?.details?.raw_json
-      ? JSON.stringify(ipo.details.raw_json, null, 2)
-      : '',
+    ipo?.details?.raw_json ? JSON.stringify(ipo.details.raw_json, null, 2) : '',
   )
   const [parseError, setParseError] = useState('')
   const [parseWarnings, setParseWarnings] = useState([])
@@ -272,7 +271,6 @@ export default function EditIpoModal({
               : (base.gmp_data?.lot_size ?? null),
         },
         subscription_data: {
-          ...(base.subscription_data || {}),
           total: optNum(form.subTotal),
           retail: optNum(form.subRetail),
           nii: optNum(form.subNii),
@@ -298,6 +296,7 @@ export default function EditIpoModal({
         startDate: form.startDate,
         endDate: form.endDate,
         details: mergedDetails,
+        previousDetails: ipo.details,
       })
       onSaved(updated)
     } catch (err) {
@@ -407,6 +406,7 @@ export default function EditIpoModal({
         startDate: previewData.start_date,
         endDate: previewData.end_date,
         details: previewData.details,
+        previousDetails: ipo.details,
       })
       onSaved(updated)
     } catch (err) {
@@ -423,6 +423,7 @@ export default function EditIpoModal({
         if (e.target === e.currentTarget && !saving) onClose()
       }}
     >
+           {' '}
       <div
         ref={dialogRef}
         role="dialog"
@@ -431,22 +432,28 @@ export default function EditIpoModal({
         tabIndex={-1}
         className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl my-auto overflow-hidden outline-none"
       >
-        {/* Header */}
+                {/* Header */}       {' '}
         <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100">
+                   {' '}
           <div className="min-w-0">
+                       {' '}
             <h2
               id="edit-ipo-modal-title"
               className="text-lg sm:text-xl font-bold text-slate-900"
             >
-              Edit IPO Details
+                            Edit IPO Details            {' '}
             </h2>
+                       {' '}
             <p className="text-xs text-slate-500 mt-0.5">
-              {ipo.ipo_name} ·{' '}
+                            {ipo.ipo_name} ·              {' '}
               <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono">
-                {ipo.ipo_code}
+                                {ipo.ipo_code}             {' '}
               </code>
+                         {' '}
             </p>
+                     {' '}
           </div>
+                   {' '}
           <button
             type="button"
             onClick={onClose}
@@ -454,21 +461,23 @@ export default function EditIpoModal({
             aria-label="Close"
             className="text-slate-400 hover:text-slate-700 text-2xl leading-none disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 rounded"
           >
-            ×
+                        ×          {' '}
           </button>
+                 {' '}
         </div>
-
-        {/* Body */}
+                {/* Body */}       {' '}
         <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                   {' '}
           {apiError && !previewData && (
             <div className="flex items-start gap-3 p-3.5 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
-              <span aria-hidden="true">⚠</span>
-              <span>{apiError}</span>
+                            <span aria-hidden="true"></span>             {' '}
+              <span>{apiError}</span>           {' '}
             </div>
           )}
-
+                   {' '}
           {!previewData && (
             <div className="flex items-center gap-8 border-b border-slate-200 text-sm">
+                           {' '}
               <button
                 type="button"
                 onClick={() => {
@@ -482,8 +491,9 @@ export default function EditIpoModal({
                     : 'font-medium text-slate-500 hover:text-slate-800 border-transparent'
                 }`}
               >
-                Basic &amp; Live Data
+                                Basic &amp; Live Data              {' '}
               </button>
+                           {' '}
               <button
                 type="button"
                 onClick={() => {
@@ -497,28 +507,35 @@ export default function EditIpoModal({
                     : 'font-medium text-slate-500 hover:text-slate-800 border-transparent'
                 }`}
               >
-                Update via JSON
+                                Update via JSON              {' '}
               </button>
+                         {' '}
             </div>
           )}
-
-          {/* 1. BASIC & LIVE DATA FORM */}
+                    {/* 1. BASIC & LIVE DATA FORM */}         {' '}
           {mode === 'manual' && !previewData && (
             <form
               onSubmit={handleManualSubmit}
               noValidate
               className="space-y-6"
             >
+                           {' '}
               <div className="space-y-4">
+                               {' '}
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Core IPO Info
+                                    Core IPO Info                {' '}
                 </h3>
-
+                               {' '}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-name" className={LABEL}>
-                      IPO Name <span className="text-red-500">*</span>
+                                            IPO Name{' '}
+                      <span className="text-red-500">*</span>                 
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-name"
                       type="text"
@@ -527,16 +544,21 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.ipoName ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.ipoName && (
                       <p className={ERR_MSG}>{errors.ipoName}</p>
                     )}
+                                     {' '}
                   </div>
-
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-price" className={LABEL}>
-                      IPO Price / Lot (₹){' '}
-                      <span className="text-red-500">*</span>
+                                            IPO Price / Lot (₹)                
+                            <span className="text-red-500">*</span>             
+                           {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-price"
                       type="number"
@@ -547,30 +569,40 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.ipoPrice ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.ipoPrice ? (
                       <p className={ERR_MSG}>{errors.ipoPrice}</p>
                     ) : (
                       form.ipoPrice !== '' &&
                       Number(form.ipoPrice) > 0 && (
                         <p className="text-[11px] text-slate-500 mt-1">
-                          = {formatCurrency(Number(form.ipoPrice))}
+                                                    ={' '}
+                          {formatCurrency(Number(form.ipoPrice))}               
+                                 {' '}
                         </p>
                       )
                     )}
+                                     {' '}
                   </div>
+                                 {' '}
                 </div>
-
+                               {' '}
                 <PriceChangeWarning
                   count={participantCount}
                   currentPrice={ipo.ipo_price}
                   nextPrice={form.ipoPrice}
                 />
-
+                               {' '}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-start" className={LABEL}>
-                      Start Date <span className="text-red-500">*</span>
+                                            Start Date{' '}
+                      <span className="text-red-500">*</span>                 
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-start"
                       type="date"
@@ -579,14 +611,21 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.startDate ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.startDate && (
                       <p className={ERR_MSG}>{errors.startDate}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-end" className={LABEL}>
-                      End Date <span className="text-red-500">*</span>
+                                            End Date{' '}
+                      <span className="text-red-500">*</span>                 
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-end"
                       type="date"
@@ -596,17 +635,24 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.endDate ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.endDate && (
                       <p className={ERR_MSG}>{errors.endDate}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-listing" className={LABEL}>
-                      Listing Date{' '}
+                                            Listing Date                      {' '}
                       <span className="font-normal text-slate-400">
-                        (optional)
+                                                (optional)                    
+                         {' '}
                       </span>
+                                         {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-listing"
                       type="date"
@@ -616,23 +662,33 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.listingDate ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.listingDate && (
                       <p className={ERR_MSG}>{errors.listingDate}</p>
                     )}
+                                     {' '}
                   </div>
+                                 {' '}
                 </div>
+                             {' '}
               </div>
-
+                           {' '}
               <div className="pt-4 border-t border-slate-100 space-y-4">
+                               {' '}
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Issue &amp; Prospectus Summary
+                                    Issue &amp; Prospectus Summary              
+                   {' '}
                 </h3>
-
+                               {' '}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                   {' '}
                   <div className="sm:col-span-2">
+                                       {' '}
                     <label htmlFor="edit-company-name" className={LABEL}>
-                      Company Name
+                                            Company Name                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-company-name"
                       type="text"
@@ -642,11 +698,15 @@ export default function EditIpoModal({
                       placeholder="Full legal company name"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-ipo-type" className={LABEL}>
-                      IPO Type
+                                            IPO Type                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-ipo-type"
                       type="text"
@@ -656,11 +716,16 @@ export default function EditIpoModal({
                       placeholder="Mainboard / SME"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-market-segment" className={LABEL}>
-                      Market Segment
+                                            Market Segment                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-market-segment"
                       type="text"
@@ -670,11 +735,15 @@ export default function EditIpoModal({
                       placeholder="BSE, NSE"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-issue-size" className={LABEL}>
-                      Issue Size
+                                            Issue Size                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-issue-size"
                       type="text"
@@ -684,11 +753,16 @@ export default function EditIpoModal({
                       placeholder="e.g. ₹1,200 Cr"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-lot-size" className={LABEL}>
-                      Lot Size (shares)
+                                            Lot Size (shares)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-lot-size"
                       type="number"
@@ -699,14 +773,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.lotSize ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.lotSize && (
                       <p className={ERR_MSG}>{errors.lotSize}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-min-price" className={LABEL}>
-                      Price Band Min (₹)
+                                            Price Band Min (₹)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-min-price"
                       type="number"
@@ -716,14 +796,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.minPrice ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.minPrice && (
                       <p className={ERR_MSG}>{errors.minPrice}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-max-price" className={LABEL}>
-                      Price Band Max (₹)
+                                            Price Band Max (₹)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-max-price"
                       type="number"
@@ -733,14 +819,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.maxPrice ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.maxPrice && (
                       <p className={ERR_MSG}>{errors.maxPrice}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-cutoff-price" className={LABEL}>
-                      Cut-off Price (₹)
+                                            Cut-off Price (₹)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-cutoff-price"
                       type="number"
@@ -750,14 +842,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.cutoffPrice ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.cutoffPrice && (
                       <p className={ERR_MSG}>{errors.cutoffPrice}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-allotment-date" className={LABEL}>
-                      Allotment Date
+                                            Allotment Date                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-allotment-date"
                       type="date"
@@ -766,11 +864,15 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-refund-date" className={LABEL}>
-                      Refund Date
+                                            Refund Date                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-refund-date"
                       type="date"
@@ -779,11 +881,16 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-demat-date" className={LABEL}>
-                      Demat Credit Date
+                                            Demat Credit Date                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-demat-date"
                       type="date"
@@ -792,20 +899,29 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                 {' '}
                 </div>
+                             {' '}
               </div>
-
+                           {' '}
               <div className="pt-4 border-t border-slate-100 space-y-4">
+                               {' '}
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  GMP &amp; Live Subscription
+                                    GMP &amp; Live Subscription              
+                   {' '}
                 </h3>
-
+                               {' '}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-gmp-premium" className={LABEL}>
-                      GMP Premium (₹)
+                                            GMP Premium (₹)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-gmp-premium"
                       type="number"
@@ -815,11 +931,15 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-gmp-pct" className={LABEL}>
-                      GMP (%)
+                                            GMP (%)                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-gmp-pct"
                       type="number"
@@ -829,11 +949,16 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-gmp-listing" className={LABEL}>
-                      Est. Listing (₹)
+                                            Est. Listing (₹)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-gmp-listing"
                       type="number"
@@ -843,14 +968,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.gmpEstListing ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.gmpEstListing && (
                       <p className={ERR_MSG}>{errors.gmpEstListing}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-gmp-profit" className={LABEL}>
-                      Est. Profit / Lot (₹)
+                                            Est. Profit / Lot (₹)              
+                           {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-gmp-profit"
                       type="number"
@@ -860,11 +991,16 @@ export default function EditIpoModal({
                       className={ADMIN_INPUT}
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-gmp-updated" className={LABEL}>
-                      GMP Updated Label
+                                            GMP Updated Label                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-gmp-updated"
                       type="text"
@@ -874,14 +1010,19 @@ export default function EditIpoModal({
                       placeholder="e.g. 2m ago"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                 {' '}
                 </div>
-
+                               {' '}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-7 gap-4">
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-total" className={LABEL}>
-                      Total (x)
+                                            Total (x)                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-total"
                       type="number"
@@ -891,14 +1032,19 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.subTotal ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.subTotal && (
                       <p className={ERR_MSG}>{errors.subTotal}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-retail" className={LABEL}>
-                      Retail (x)
+                                            Retail (x)                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-retail"
                       type="number"
@@ -908,14 +1054,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.subRetail ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.subRetail && (
                       <p className={ERR_MSG}>{errors.subRetail}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-nii" className={LABEL}>
-                      NII / HNI (x)
+                                            NII / HNI (x)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-nii"
                       type="number"
@@ -925,14 +1077,19 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.subNii ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.subNii && (
                       <p className={ERR_MSG}>{errors.subNii}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-qib" className={LABEL}>
-                      QIB (x)
+                                            QIB (x)                    {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-qib"
                       type="number"
@@ -942,14 +1099,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.subQib ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.subQib && (
                       <p className={ERR_MSG}>{errors.subQib}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-emp" className={LABEL}>
-                      Employees (x)
+                                            Employees (x)                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-emp"
                       type="number"
@@ -959,14 +1122,20 @@ export default function EditIpoModal({
                       className={`${ADMIN_INPUT} ${errors.subEmployees ? ERR_INPUT : ''}`}
                       disabled={saving}
                     />
+                                       {' '}
                     {errors.subEmployees && (
                       <p className={ERR_MSG}>{errors.subEmployees}</p>
                     )}
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-period" className={LABEL}>
-                      Period Label
+                                            Period Label                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-period"
                       type="text"
@@ -976,11 +1145,16 @@ export default function EditIpoModal({
                       placeholder="e.g. Day 3"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                   {' '}
                   <div>
+                                       {' '}
                     <label htmlFor="edit-sub-tracker" className={LABEL}>
-                      Tracker Status
+                                            Tracker Status                  
+                       {' '}
                     </label>
+                                       {' '}
                     <input
                       id="edit-sub-tracker"
                       type="text"
@@ -990,13 +1164,18 @@ export default function EditIpoModal({
                       placeholder="Live Tracker"
                       disabled={saving}
                     />
+                                     {' '}
                   </div>
+                                 {' '}
                 </div>
-
+                               {' '}
                 <div className="pt-2">
+                                   {' '}
                   <label htmlFor="edit-nse-url" className={LABEL}>
-                    NSE Live Subscription URL or Symbol (for hourly auto-sync)
+                                        NSE Live Subscription URL or Symbol (for
+                    hourly auto-sync)                  {' '}
                   </label>
+                                   {' '}
                   <input
                     id="edit-nse-url"
                     type="text"
@@ -1006,10 +1185,12 @@ export default function EditIpoModal({
                     placeholder="https://www.nseindia.in/market-data/issue-information?symbol=SDE&series=EQ&type=Active"
                     disabled={saving}
                   />
+                                   {' '}
                   {errors.nseUrl ? (
                     <p className={ERR_MSG}>{errors.nseUrl}</p>
                   ) : (
                     <p className="text-[11px] text-slate-500 mt-1">
+                                           {' '}
                       {(() => {
                         const parsed = parseNseIssueUrl(form.nseUrl)
                         const syncedAt = ipo?.details?.subscription_synced_at
@@ -1020,91 +1201,111 @@ export default function EditIpoModal({
                           ? `Will auto-sync symbol: ${parsed.symbol} (Series: ${parsed.series})${syncNote}`
                           : `Paste the full NSE URL or bare symbol (e.g. SDE). Leave blank to disable auto-sync.${syncNote}`
                       })()}
+                                         {' '}
                     </p>
                   )}
+                                 {' '}
                 </div>
+                             {' '}
               </div>
-
+                           {' '}
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                               {' '}
                 <button
                   type="button"
                   onClick={onClose}
                   disabled={saving}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  Cancel
+                                    Cancel                {' '}
                 </button>
+                               {' '}
                 <button
                   type="submit"
                   disabled={saving}
                   className={ADMIN_BTN_PRIMARY}
                 >
+                                   {' '}
                   {saving ? (
                     <>
-                      <span className={SPINNER} />
-                      Saving…
+                                            <span className={SPINNER} />       
+                                    Saving…                    {' '}
                     </>
                   ) : (
                     'Save IPO Changes'
                   )}
+                                 {' '}
                 </button>
+                             {' '}
               </div>
+                         {' '}
             </form>
           )}
-
-          {/* 2. UPDATE VIA JSON (INPUT STAGE) */}
+                    {/* 2. UPDATE VIA JSON (INPUT STAGE) */}         {' '}
           {mode === 'import' && !previewData && (
             <div className="space-y-5">
+                           {' '}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                               {' '}
                 <p className="text-xs text-slate-500">
-                  Paste updated IPO JSON (or edit the existing JSON below) and
-                  preview before saving.
+                                    Paste updated IPO JSON (or edit the existing
+                  JSON below) and                   preview before saving.      
+                           {' '}
                 </p>
+                               {' '}
                 <div className="flex gap-2 items-center">
+                                   {' '}
                   <button
                     type="button"
                     onClick={handlePasteClipboard}
                     className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
                   >
-                    Paste JSON
+                                        Paste JSON                  {' '}
                   </button>
+                                   {' '}
                   <button
                     type="button"
                     onClick={handleClearJson}
                     disabled={!jsonInput}
                     className="px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-red-600 bg-white hover:bg-red-50 border border-slate-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    Clear
+                                        Clear                  {' '}
                   </button>
+                                 {' '}
                 </div>
+                             {' '}
               </div>
-
-              <IpoPromptHelper />
-
+                            <IpoPromptHelper />             {' '}
               {pasteSuccess && (
                 <div className="px-4 py-2 rounded-xl text-xs bg-emerald-50/60 text-emerald-900 border border-emerald-200/80">
-                  {pasteSuccess}
+                                    {pasteSuccess}               {' '}
                 </div>
               )}
-
+                           {' '}
               {parseError && (
                 <div className="p-4 rounded-xl text-xs font-mono bg-red-50 text-red-800 border border-red-200">
-                  {parseError}
+                                    {parseError}               {' '}
                 </div>
               )}
-
+                           {' '}
               <div className="space-y-2">
+                               {' '}
                 <label
                   htmlFor="edit-json-textarea"
                   className="flex flex-wrap justify-between items-center gap-1 text-xs font-semibold text-slate-800"
                 >
-                  <span>Paste updated IPO JSON</span>
+                                    <span>Paste updated IPO JSON</span>         
+                         {' '}
                   <span className="text-[11px] text-slate-400 font-mono font-normal">
+                                       {' '}
                     {jsonInput.length
                       ? `${jsonInput.length} characters`
                       : 'Double-quotes required'}
+                                     {' '}
                   </span>
+                                 {' '}
                 </label>
+                               {' '}
                 <textarea
                   id="edit-json-textarea"
                   rows={14}
@@ -1117,55 +1318,67 @@ export default function EditIpoModal({
                   className="w-full font-mono text-xs p-4 bg-[#0d1321] text-emerald-400 leading-relaxed rounded-xl border border-slate-800 shadow-inner resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder-slate-500"
                   spellCheck="false"
                 />
+                             {' '}
               </div>
-
+                           {' '}
               <div className="flex items-center justify-end gap-3 pt-2">
+                               {' '}
                 <button
                   type="button"
                   onClick={onClose}
                   className={ADMIN_BTN_SECONDARY}
                 >
-                  Cancel
+                                    Cancel                {' '}
                 </button>
+                               {' '}
                 <button
                   type="button"
                   onClick={handlePreviewJson}
                   disabled={isValidating || !jsonInput.trim()}
                   className={ADMIN_BTN_PRIMARY}
                 >
+                                   {' '}
                   {isValidating ? (
                     <>
-                      <span className={SPINNER} />
-                      Validating…
+                                            <span className={SPINNER} />       
+                                    Validating…                    {' '}
                     </>
                   ) : (
                     'Preview Changes'
                   )}
+                                 {' '}
                 </button>
+                             {' '}
               </div>
+                         {' '}
             </div>
           )}
-
-          {/* 3. UPDATE VIA JSON (PREVIEW STAGE) */}
+                    {/* 3. UPDATE VIA JSON (PREVIEW STAGE) */}         {' '}
           {previewData && (
             <div className="space-y-4">
+                           {' '}
               {parseWarnings.length > 0 && (
                 <div className="p-4 rounded-xl text-xs space-y-1 bg-amber-50 text-amber-800 border border-amber-200">
-                  <p className="font-semibold">Import Warnings &amp; Notes:</p>
+                                   {' '}
+                  <p className="font-semibold">Import Warnings &amp; Notes:</p> 
+                                 {' '}
                   <ul className="list-disc list-inside space-y-0.5">
+                                       {' '}
                     {parseWarnings.map((w, idx) => (
                       <li key={idx}>{w}</li>
                     ))}
+                                     {' '}
                   </ul>
+                                 {' '}
                 </div>
               )}
-
+                           {' '}
               <PriceChangeWarning
                 count={participantCount}
                 currentPrice={ipo.ipo_price}
                 nextPrice={previewData.ipo_price}
               />
-
+                           {' '}
               <MissingFieldsPanel
                 items={reviewItems}
                 canonical={previewData}
@@ -1192,7 +1405,7 @@ export default function EditIpoModal({
                 }
                 onBack={handleBackToEditor}
               />
-
+                           {' '}
               <IpoPreview
                 canonicalData={previewData}
                 onUpdateCanonical={setPreviewData}
@@ -1206,10 +1419,14 @@ export default function EditIpoModal({
                 savingLabel="Saving Changes…"
                 readyMessage="Ready to save? Your changes will update this IPO immediately."
               />
+                         {' '}
             </div>
           )}
+                 {' '}
         </div>
+             {' '}
       </div>
+         {' '}
     </div>,
     document.body,
   )

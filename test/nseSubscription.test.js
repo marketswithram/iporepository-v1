@@ -62,9 +62,21 @@ test('parseNseSubscription sets employees to null when IPO has no employee categ
   const payload = {
     activeCat: {
       dataList: [
-        { category: 'Qualified Institutional Buyers(QIBs)', noOfTotalMeant: '1.50', srNo: '1' },
-        { category: 'Non Institutional Investors', noOfTotalMeant: '2.25', srNo: '2' },
-        { category: 'Retail Individual Investors(RIIs)', noOfTotalMeant: '3.10', srNo: '3' },
+        {
+          category: 'Qualified Institutional Buyers(QIBs)',
+          noOfTotalMeant: '1.50',
+          srNo: '1',
+        },
+        {
+          category: 'Non Institutional Investors',
+          noOfTotalMeant: '2.25',
+          srNo: '2',
+        },
+        {
+          category: 'Retail Individual Investors(RIIs)',
+          noOfTotalMeant: '3.10',
+          srNo: '3',
+        },
         { category: 'Total', noOfTotalMeant: '2.15', srNo: null },
       ],
       updateTime: 'Updated as on 24-Dec-2026 12:00:00',
@@ -103,7 +115,10 @@ test('mergeSubscriptionData preserves period_label and tracker_status while upda
     period_label: 'Day 2 - Live',
     tracker_status: 'Live',
   }
-  const merged = mergeSubscriptionData(existing, parseNseSubscription(sdeSample))
+  const merged = mergeSubscriptionData(
+    existing,
+    parseNseSubscription(sdeSample),
+  )
   assert.deepEqual(merged, {
     total: 0.25,
     qib: 0,
@@ -114,4 +129,31 @@ test('mergeSubscriptionData preserves period_label and tracker_status while upda
     period_label: 'Day 2 - Live',
     tracker_status: 'Live',
   })
+})
+
+test('an older exchange snapshot cannot undo a newer manual update', () => {
+  const saved = { total: 1.5, as_of: '2026-12-24T13:31:00Z' }
+  const older = {
+    ...parseNseSubscription(sdeSample),
+    as_of: '24-Dec-2026 19:00:00 IST',
+  }
+  assert.equal(mergeSubscriptionData(saved, older), saved)
+
+  const newer = { ...older, as_of: '24-Dec-2026 19:02:00 IST' }
+  const merged = mergeSubscriptionData(saved, newer)
+  assert.equal(merged.total, newer.total)
+  assert.equal(merged.as_of, newer.as_of)
+})
+
+test('a feed without a timestamp advances the update time only when its figures change', () => {
+  const feed = { ...parseNseSubscription(sdeSample), as_of: null }
+  const received = '2026-12-24T13:32:00Z'
+  const first = mergeSubscriptionData({}, feed, received)
+  assert.equal(first.as_of, received)
+  const later = '2026-12-24T13:42:00Z'
+  assert.equal(mergeSubscriptionData(first, feed, later).as_of, received)
+  assert.equal(
+    mergeSubscriptionData(first, { ...feed, retail: 1.2 }, later).as_of,
+    later,
+  )
 })

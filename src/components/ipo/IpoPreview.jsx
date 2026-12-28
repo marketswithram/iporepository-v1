@@ -25,6 +25,7 @@ export default function IpoPreview({
   const d = canonicalData.details || {}
   const model = buildDisplayModel({
     ipo_price: canonicalData.ipo_price,
+    status: canonicalData.status,
     start_date: canonicalData.start_date,
     end_date: canonicalData.end_date,
     details: canonicalData.details,
@@ -73,7 +74,7 @@ export default function IpoPreview({
             disabled={creating}
             className="btn btn-secondary btn-sm"
           >
-            {isEditingKeyFields ? 'Done Editing' : '✏ Edit Key Fields'}
+            {isEditingKeyFields ? 'Done Editing' : '✏️ Edit Key Fields'}
           </button>
           <button
             type="button"

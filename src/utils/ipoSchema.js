@@ -156,45 +156,37 @@ const firstDefined = (obj, keys) => {
 
 export function parseLots(raw) {
   if (!Array.isArray(raw)) return []
-  return (
-    raw
-      .filter((l) => l && typeof l === 'object')
-      .map((l) => ({
-        category:
-          normalizeString(firstDefined(l, ['category', 'type', 'name'])) ||
-          'Retail',
-        lots: normalizeNumber(
-          firstDefined(l, [
-            'minimum_lots',
-            'min_lots',
-            'lots',
-            'lot',
-            'number_of_lots',
-            'no_of_lots',
-          ]),
-        ),
-        shares: normalizeNumber(
-          firstDefined(l, [
-            'shares',
-            'minimum_shares',
-            'min_shares',
-            'quantity',
-          ]),
-        ),
-        amount: normalizeNumber(
-          firstDefined(l, [
-            'amount',
-            'application_amount',
-            'investment_amount',
-            'minimum_amount',
-            'min_amount',
-            'value',
-          ]),
-        ),
-      }))
-      // a row with no number in it (an unfilled row of the prompt format) carries nothing
-      .filter((l) => l.lots !== null || l.shares !== null || l.amount !== null)
-  )
+  return raw
+    .filter((l) => l && typeof l === 'object')
+    .map((l) => ({
+      category:
+        normalizeString(firstDefined(l, ['category', 'type', 'name'])) ||
+        'Retail',
+      lots: normalizeNumber(
+        firstDefined(l, [
+          'minimum_lots',
+          'min_lots',
+          'lots',
+          'lot',
+          'number_of_lots',
+          'no_of_lots',
+        ]),
+      ),
+      shares: normalizeNumber(
+        firstDefined(l, ['shares', 'minimum_shares', 'min_shares', 'quantity']),
+      ),
+      amount: normalizeNumber(
+        firstDefined(l, [
+          'amount',
+          'application_amount',
+          'investment_amount',
+          'minimum_amount',
+          'min_amount',
+          'value',
+        ]),
+      ),
+    })) // a row with no number in it (an unfilled row of the prompt format) carries nothing
+    .filter((l) => l.lots !== null || l.shares !== null || l.amount !== null)
 }
 
 /** "crore" / "crores" / "Cr" -> "₹ in Crores" (the way the financial table header reads); other text is kept. */
@@ -273,8 +265,7 @@ export function parseFinancialPeriods(raw) {
         continue
       const n = normalizeNumber(v)
       row[k] = n !== null ? n : normalizeString(v)
-    }
-    // a year with no number in it (an unfilled year of the prompt format) carries nothing
+    } // a year with no number in it (an unfilled year of the prompt format) carries nothing
     if (Object.values(row).some((v) => v !== null && v !== undefined))
       out[period] = row
   }
@@ -306,9 +297,8 @@ const COMPANY_KNOWN_KEYS = new Set([
 
 export function parseCompanyKeyFacts(rawCompany) {
   if (!rawCompany || typeof rawCompany !== 'object') return []
-  const facts = []
+  const facts = [] // already in the official shape
 
-  // already in the official shape
   if (Array.isArray(rawCompany.key_facts)) {
     for (const f of rawCompany.key_facts) {
       const label = normalizeString(f?.label)
@@ -336,6 +326,7 @@ export function parseCompanyKeyFacts(rawCompany) {
 // ── the field list ──────────────────────────────────────────────────────────
 
 const F = (def) => def
+const SUBSCRIPTION_PERIOD_LABEL = /^(?:day\s+\d+|live\b|final\b|closed\b)/i
 
 export const IPO_FIELDS = [
   // ── ipo_details ──
@@ -514,8 +505,7 @@ export const IPO_FIELDS = [
     derive: (v, raw) => {
       if (v.min_investment > 0) return v.min_investment
       if (v.cutoff_price > 0 && v.lot_size > 0)
-        return round2(v.cutoff_price * v.lot_size)
-      // no fallback to the per-share price: that would put a wrong application amount on every participant
+        return round2(v.cutoff_price * v.lot_size) // no fallback to the per-share price: that would put a wrong application amount on every participant
       const legacy = Number(raw?.ipo_price)
       return legacy > 0 ? legacy : null
     },
@@ -611,9 +601,8 @@ export const IPO_FIELDS = [
       'ipo_details.company_proceeds',
     ],
     to: ['details.company_proceeds'],
-  }),
+  }), // ── ipo_dates ──
 
-  // ── ipo_dates ──
   F({
     id: 'start_date',
     group: 'dates',
@@ -688,9 +677,8 @@ export const IPO_FIELDS = [
     hint: 'Date the shares list on the exchange',
     src: ['ipo_dates.listing_date'],
     to: ['details.listing_date'],
-  }),
+  }), // ── gmp ──
 
-  // ── gmp ──
   F({
     id: 'gmp_premium',
     group: 'gmp',
@@ -791,9 +779,8 @@ export const IPO_FIELDS = [
     src: ['gmp.note', 'gmp.disclaimer', 'gmp.disclaimer_note'],
     defaultValue: DEFAULT_GMP_DISCLAIMER,
     to: ['details.gmp.disclaimer'],
-  }),
+  }), // ── subscription ──
 
-  // ── subscription ──
   F({
     id: 'sub_total',
     group: 'subs',
@@ -853,6 +840,17 @@ export const IPO_FIELDS = [
     to: ['details.subscription.qib'],
   }),
   F({
+    id: 'sub_employees',
+    group: 'subs',
+    label: 'Employee subscription',
+    type: 'number',
+    unit: 'x',
+    flag: false,
+    hint: 'Employee subscription in times, when published',
+    src: ['subscription.employees', 'subscription.employee_subscription_times'],
+    to: ['details.subscription.employees'],
+  }),
+  F({
     id: 'sub_period',
     group: 'subs',
     label: 'Subscription day / period',
@@ -861,10 +859,30 @@ export const IPO_FIELDS = [
     hint: 'e.g. "Day 2 - Live" or "Day 3 (Final)"',
     src: [
       'subscription.subscription_period_label',
+      'subscription.period_label',
       'subscription.day',
-      'subscription.as_of',
     ],
+    derive: (_, raw) => {
+      const legacyLabel = raw.subscription?.as_of
+      return SUBSCRIPTION_PERIOD_LABEL.test(legacyLabel) ? legacyLabel : null
+    },
     to: ['details.subscription.period_label'],
+  }),
+  F({
+    id: 'sub_as_of',
+    group: 'subs',
+    label: 'Subscription last updated',
+    type: 'text',
+    flag: false,
+    hint: 'Date and time of the subscription figures, with timezone when available',
+    src: [
+      'subscription.as_of',
+      'subscription.last_updated',
+      'subscription.updated_at',
+    ],
+    parse: (value) =>
+      SUBSCRIPTION_PERIOD_LABEL.test(value) ? null : normalizeString(value),
+    to: ['details.subscription.as_of'],
   }),
   F({
     id: 'sub_status',
@@ -873,7 +891,11 @@ export const IPO_FIELDS = [
     type: 'text',
     flag: false,
     hint: 'e.g. "Live" or "Closed"',
-    src: ['subscription.source_tracker_status', 'subscription.status'],
+    src: [
+      'subscription.source_tracker_status',
+      'subscription.tracker_status',
+      'subscription.status',
+    ],
     to: ['details.subscription.tracker_status'],
   }),
   F({
@@ -889,9 +911,8 @@ export const IPO_FIELDS = [
       'subscription.explanatory_note',
     ],
     to: ['details.subscription.disclaimer'],
-  }),
+  }), // ── reservation_quota ──
 
-  // ── reservation_quota ──
   F({
     id: 'quota_qib',
     group: 'quota',
@@ -921,9 +942,8 @@ export const IPO_FIELDS = [
     hint: 'Percentage of the issue reserved for NII / HNI',
     src: ['reservation_quota.nii_percentage', 'reservation_quota.nii'],
     to: ['details.reservation_quota.nii_percentage'],
-  }),
+  }), // ── issue_details ──
 
-  // ── issue_details ──
   F({
     id: 'retail_issue_size',
     group: 'issue',
@@ -994,9 +1014,8 @@ export const IPO_FIELDS = [
     src: ['issue_details.registrar'],
     parse: parseRegistrar,
     to: ['details.issue_details.registrar'],
-  }),
+  }), // ── lot_size_details ──
 
-  // ── lot_size_details ──
   F({
     id: 'lot_size_details',
     group: 'lots',
@@ -1016,9 +1035,8 @@ export const IPO_FIELDS = [
     src: ['lot_size_details'],
     parse: parseLots,
     to: ['details.lot_size_details'],
-  }),
+  }), // ── kpi ──
 
-  // ── kpi ──
   F({
     id: 'kpi_periods',
     group: 'kpi',
@@ -1181,9 +1199,8 @@ export const IPO_FIELDS = [
       'kpi.market_cap',
     ],
     to: ['details.kpi.market_capitalization'],
-  }),
+  }), // ── financials ──
 
-  // ── financials ──
   F({
     id: 'fin_periods',
     group: 'fin',
@@ -1235,9 +1252,8 @@ export const IPO_FIELDS = [
     parse: normalizeFinancialUnit,
     defaultValue: '₹ in Crores',
     to: ['details.financials.unit'],
-  }),
+  }), // ── company_details ──
 
-  // ── company_details ──
   F({
     id: 'company_summary',
     group: 'company',
@@ -1331,9 +1347,8 @@ export const IPO_FIELDS = [
     src: ['company_details'],
     promptSrc: 'company_details.key_facts',
     to: ['details.company_details.key_facts'],
-  }),
+  }), // older keys, still imported when present (not asked from ChatGPT, never reported as missing)
 
-  // older keys, still imported when present (not asked from ChatGPT, never reported as missing)
   F({
     id: 'countries_exported_to',
     group: 'company',
@@ -1393,9 +1408,8 @@ export const IPO_FIELDS = [
     prompt: false,
     src: ['company_details.major_projects'],
     to: ['details.company_details.major_projects'],
-  }),
+  }), // ── company_contact ──
 
-  // ── company_contact ──
   F({
     id: 'contact_address',
     group: 'contact',
@@ -1431,9 +1445,8 @@ export const IPO_FIELDS = [
     hint: 'Company website, full https:// link',
     src: ['company_contact.website'],
     to: ['details.company_contact.website'],
-  }),
+  }), // ── official_documents ──
 
-  // ── official_documents ──
   F({
     id: 'drhp_link',
     group: 'docs',
@@ -1465,9 +1478,8 @@ export const IPO_FIELDS = [
       'official_documents.document_notes',
     ],
     to: ['details.official_documents.document_notes'],
-  }),
+  }), // ── faq ──
 
-  // ── faq ──
   F({
     id: 'faq',
     group: 'faq',
