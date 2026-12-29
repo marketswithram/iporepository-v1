@@ -17,6 +17,7 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import {
+  extractSavedOfferedShares,
   mergeSubscriptionData,
   parseNseSubscription,
 } from '../src/utils/nseSubscription.js'
@@ -121,57 +122,6 @@ async function fetchNseIssuePayload(symbol, series = 'EQ') {
   throw lastError || new Error(`Failed to fetch NSE data for ${symbol}`)
 }
 
-function buildFallbackOffered(row) {
-  let totalShares = null
-  let source = null
-
-  // Prefer issue_size / price (reflects net issue size more closely than post-pre shares,
-  // which can include pre-existing/promoter/bonus differences on SME issues).
-  const price = Number(row.cutoff_price) || Number(row.max_price) || 0
-  const rawSize = String(row.issue_size || '')
-  const m = rawSize.match(/([\d,.]+)\s*(cr|crore|lakh|lac)?/i)
-  if (m && price > 0) {
-    const amount = Number(m[1].replace(/,/g, ''))
-    const unit = (m[2] || '').toLowerCase()
-    const rupees = unit.startsWith('cr')
-      ? amount * 1e7
-      : unit.startsWith('la')
-        ? amount * 1e5
-        : amount
-    if (Number.isFinite(rupees) && rupees > 0) {
-      totalShares = rupees / price
-      source = 'issue_size/price'
-    }
-  }
-
-  if (!(totalShares > 0)) {
-    const pre = Number(row.pre_issue_shares)
-    const post = Number(row.post_issue_shares)
-    if (post > pre && pre > 0) {
-      totalShares = post - pre
-      source = 'post-pre'
-    }
-  }
-
-  if (!(totalShares > 0)) return null
-  const quota = row.reservation_quota || {}
-  const pct = (v) => {
-    const n = Number(String(v ?? '').replace(/%/g, '').trim())
-    return Number.isFinite(n) && n > 0 ? n / 100 : null
-  }
-  const qibPct = pct(quota.qib_percentage ?? quota.qib)
-  const niiPct = pct(quota.nii_percentage ?? quota.nii)
-  const retPct = pct(quota.retail_percentage ?? quota.retail)
-
-  return {
-    source,
-    total: totalShares,
-    qib: qibPct ? totalShares * qibPct : null,
-    nii: niiPct ? totalShares * niiPct : null,
-    retail: retPct ? totalShares * retPct : null,
-  }
-}
-
 async function main() {
   if (!SUPABASE_URL || !SERVICE_KEY) {
     console.error(
@@ -264,16 +214,16 @@ async function main() {
     const name = row.ipos?.ipo_name || symbol
 
     try {
-      const fallbackOffered = buildFallbackOffered(row)
+      const savedOffered = extractSavedOfferedShares(row.reservation_quota)
       let usedSeries = series
       let payload = await fetchNseIssuePayload(symbol, usedSeries)
-      let parsed = parseNseSubscription(payload, fallbackOffered)
-      // Fallback between SM and EQ if NSE returns no usable figures for the first series.
+      // Use exact admin-saved offered shares when NSE omits offered-share counts (no issue_size guessing).
+      let parsed = parseNseSubscription(payload, savedOffered)
       const altSeries = usedSeries === 'SM' ? 'EQ' : 'SM'
       if (!parsed || (isSme && !(parsed.total > 0))) {
         try {
           const altPayload = await fetchNseIssuePayload(symbol, altSeries)
-          const altParsed = parseNseSubscription(altPayload, fallbackOffered)
+          const altParsed = parseNseSubscription(altPayload, savedOffered)
           if (altParsed && (!parsed || altParsed.total > 0)) {
             payload = altPayload
             parsed = altParsed
@@ -289,13 +239,9 @@ async function main() {
       }
       if (isSme && !(parsed.total > 0)) {
         console.warn(
-          `[DEBUG] ${name} (${symbol}/${usedSeries}) raw activeCat:`,
-          JSON.stringify(payload.activeCat?.dataList ?? []).slice(0, 1500),
+          `[SKIP] ${name} (${symbol}/${usedSeries}): NSE returned 0 offered shares (SME) and no exact Shares Offered are saved. Enter Shares Offered in Admin -> Edit IPO (under NSE Live Subscription) or update subscription manually.`,
         )
-        console.warn(
-          `[DEBUG] ${name} (${symbol}/${usedSeries}) raw bidDetails:`,
-          JSON.stringify(payload.bidDetails ?? []).slice(0, 1500),
-        )
+        continue
       }
 
       const merged = mergeSubscriptionData(row.subscription_data, parsed)

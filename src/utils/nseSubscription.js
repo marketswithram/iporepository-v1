@@ -197,6 +197,21 @@ function hasNonZero(parsed) {
   )
 }
 
+/** Reads optional admin-saved exact net offered shares from `ipo_details.reservation_quota.offered_shares`. */
+export function extractSavedOfferedShares(reservationQuota) {
+  const src = reservationQuota?.offered_shares
+  if (!src || typeof src !== 'object') return null
+  const out = {
+    total: parseNseNumber(src.total),
+    qib: parseNseNumber(src.qib),
+    nii: parseNseNumber(src.nii),
+    retail: parseNseNumber(src.retail),
+    employees: parseNseNumber(src.employees),
+  }
+  const hasAny = Object.values(out).some((v) => v !== null && v > 0)
+  return hasAny ? out : null
+}
+
 export function parseNseSubscription(payload, fallbackOfferedByKey = null) {
   if (!payload || typeof payload !== 'object') return null
 

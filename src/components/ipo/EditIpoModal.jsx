@@ -79,6 +79,10 @@ function buildInitialForm(ipo) {
     subPeriodLabel: sub.period_label ?? '',
     subTrackerStatus: sub.tracker_status ?? '',
     nseUrl: d.nse_symbol ? formatNseIssueUrl(d.nse_symbol, d.nse_series) : '',
+    offeredTotal: textVal(d.reservation_quota?.offered_shares?.total),
+    offeredQib: textVal(d.reservation_quota?.offered_shares?.qib),
+    offeredNii: textVal(d.reservation_quota?.offered_shares?.nii),
+    offeredRetail: textVal(d.reservation_quota?.offered_shares?.retail),
   }
 }
 
@@ -237,6 +241,10 @@ export default function EditIpoModal({
       form.subPeriodLabel,
       form.subTrackerStatus,
       form.nseUrl,
+      form.offeredTotal,
+      form.offeredQib,
+      form.offeredNii,
+      form.offeredRetail,
     ].some((v) => String(v ?? '').trim() !== '')
 
     let mergedDetails = null
@@ -278,6 +286,15 @@ export default function EditIpoModal({
           employees: optNum(form.subEmployees),
           period_label: optText(form.subPeriodLabel),
           tracker_status: optText(form.subTrackerStatus),
+        },
+        reservation_quota: {
+          ...(base.reservation_quota || {}),
+          offered_shares: {
+            total: optNum(form.offeredTotal),
+            qib: optNum(form.offeredQib),
+            nii: optNum(form.offeredNii),
+            retail: optNum(form.offeredRetail),
+          },
         },
         source: base.source || 'Manual entry',
       }
@@ -1190,7 +1207,6 @@ export default function EditIpoModal({
                     <p className={ERR_MSG}>{errors.nseUrl}</p>
                   ) : (
                     <p className="text-[11px] text-slate-500 mt-1">
-                                           {' '}
                       {(() => {
                         const parsed = parseNseIssueUrl(form.nseUrl)
                         const syncedAt = ipo?.details?.subscription_synced_at
@@ -1201,10 +1217,95 @@ export default function EditIpoModal({
                           ? `Will auto-sync symbol: ${parsed.symbol} (Series: ${parsed.series})${syncNote}`
                           : `Paste the full NSE URL or bare symbol (e.g. SDE). Leave blank to disable auto-sync.${syncNote}`
                       })()}
-                                         {' '}
                     </p>
                   )}
-                                 {' '}
+                </div>
+
+                <div className="pt-2">
+                  <p className={LABEL}>
+                    Exact Shares Offered — SME auto-sync fallback{' '}
+                    <span className="font-normal text-slate-400">
+                      (optional, net public ex-Anchor &amp; Market Maker)
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label
+                        htmlFor="edit-offered-total"
+                        className="block text-[11px] text-slate-500 mb-1"
+                      >
+                        Total Offered
+                      </label>
+                      <input
+                        id="edit-offered-total"
+                        type="number"
+                        min="0"
+                        value={form.offeredTotal}
+                        onChange={setField('offeredTotal')}
+                        className={ADMIN_INPUT}
+                        placeholder="e.g. 1734400"
+                        disabled={saving}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-offered-qib"
+                        className="block text-[11px] text-slate-500 mb-1"
+                      >
+                        QIB Offered
+                      </label>
+                      <input
+                        id="edit-offered-qib"
+                        type="number"
+                        min="0"
+                        value={form.offeredQib}
+                        onChange={setField('offeredQib')}
+                        className={ADMIN_INPUT}
+                        placeholder="e.g. 480000"
+                        disabled={saving}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-offered-nii"
+                        className="block text-[11px] text-slate-500 mb-1"
+                      >
+                        NII Offered
+                      </label>
+                      <input
+                        id="edit-offered-nii"
+                        type="number"
+                        min="0"
+                        value={form.offeredNii}
+                        onChange={setField('offeredNii')}
+                        className={ADMIN_INPUT}
+                        placeholder="e.g. 374400"
+                        disabled={saving}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-offered-retail"
+                        className="block text-[11px] text-slate-500 mb-1"
+                      >
+                        Retail Offered
+                      </label>
+                      <input
+                        id="edit-offered-retail"
+                        type="number"
+                        min="0"
+                        value={form.offeredRetail}
+                        onChange={setField('offeredRetail')}
+                        className={ADMIN_INPUT}
+                        placeholder="e.g. 867200"
+                        disabled={saving}
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Used only when NSE reports 0 offered shares (typical for SME
+                    IPOs). Mainboard IPOs do not need these fields.
+                  </p>
                 </div>
                              {' '}
               </div>
