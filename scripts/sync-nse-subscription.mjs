@@ -229,6 +229,16 @@ async function main() {
         console.warn(`[SKIP] ${name} (${symbol}/${usedSeries}): No subscription figures found in response.`)
         continue
       }
+      if (isSme && !(parsed.total > 0)) {
+        console.warn(
+          `[DEBUG] ${name} (${symbol}/${usedSeries}) raw activeCat:`,
+          JSON.stringify(payload.activeCat?.dataList ?? []).slice(0, 1500),
+        )
+        console.warn(
+          `[DEBUG] ${name} (${symbol}/${usedSeries}) raw bidDetails:`,
+          JSON.stringify(payload.bidDetails ?? []).slice(0, 1500),
+        )
+      }
 
       const merged = mergeSubscriptionData(row.subscription_data, parsed)
       console.log(
