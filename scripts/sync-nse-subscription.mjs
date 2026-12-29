@@ -140,6 +140,8 @@ async function main() {
       ipo_id,
       nse_symbol,
       nse_series,
+      ipo_type,
+      market_segment,
       listing_date,
       subscription_data,
       ipos!inner ( id, ipo_name, status, start_date, end_date )
@@ -192,20 +194,45 @@ async function main() {
 
   for (const row of targets) {
     const symbol = String(row.nse_symbol).trim().toUpperCase()
-    const series = String(row.nse_series || 'EQ').trim().toUpperCase() || 'EQ'
+    const isSme = /\bsme\b/i.test(
+      `${row.ipo_type || ''} ${row.market_segment || ''}`,
+    )
+    const rawSeries = String(row.nse_series || '').trim().toUpperCase()
+    const series =
+      rawSeries && !(isSme && rawSeries === 'EQ')
+        ? rawSeries
+        : isSme
+          ? 'SM'
+          : 'EQ'
     const name = row.ipos?.ipo_name || symbol
 
     try {
-      const payload = await fetchNseIssuePayload(symbol, series)
-      const parsed = parseNseSubscription(payload)
+      let usedSeries = series
+      let payload = await fetchNseIssuePayload(symbol, usedSeries)
+      let parsed = parseNseSubscription(payload)
+      // Fallback between SM and EQ if NSE returns no usable figures for the first series.
+      const altSeries = usedSeries === 'SM' ? 'EQ' : 'SM'
+      if (!parsed || (isSme && !(parsed.total > 0))) {
+        try {
+          const altPayload = await fetchNseIssuePayload(symbol, altSeries)
+          const altParsed = parseNseSubscription(altPayload)
+          if (altParsed && (!parsed || altParsed.total > 0)) {
+            payload = altPayload
+            parsed = altParsed
+            usedSeries = altSeries
+          }
+        } catch {
+          // Keep the first response if fallback series is unavailable.
+        }
+      }
       if (!parsed) {
-        console.warn(`[SKIP] ${name} (${symbol}): No subscription figures found in response.`)
+        console.warn(`[SKIP] ${name} (${symbol}/${usedSeries}): No subscription figures found in response.`)
         continue
       }
 
       const merged = mergeSubscriptionData(row.subscription_data, parsed)
       console.log(
-        `[OK] ${name} (${symbol}): Total=${merged.total}x QIB=${merged.qib}x NII=${merged.nii}x RII=${merged.retail}x EMP=${merged.employees ?? '-'} (as_of=${merged.as_of ?? 'n/a'})`,
+        `[OK] ${name} (${symbol}/${usedSeries}): Total=${merged.total}x QIB=${merged.qib}x NII=${merged.nii}x RII=${merged.retail}x EMP=${merged.employees ?? '-'} (as_of=${merged.as_of ?? 'n/a'})`,
       )
 
       if (!DRY_RUN) {

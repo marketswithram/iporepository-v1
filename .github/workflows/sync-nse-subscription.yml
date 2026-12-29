@@ -2,8 +2,9 @@ name: Sync NSE Live Subscription
 
 on:
   schedule:
-    # Runs every hour Mon-Fri from 04:00 to 13:00 UTC (09:30 to 18:30 IST)
-    - cron: '0 4-13 * * 1-5'
+    # Runs every hour Mon-Fri from 04:17 to 13:17 UTC (09:47 to 18:47 IST).
+    # Uses an off-hour minute (:17) to reduce GitHub Actions :00 scheduling delays/drops.
+    - cron: '17 4-13 * * 1-5'
   workflow_dispatch:
     inputs:
       sync_all:

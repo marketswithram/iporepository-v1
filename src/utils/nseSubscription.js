@@ -93,7 +93,12 @@ function classifyRow(row) {
 
   if (/qualified institutional|\bqibs?\b/.test(category)) return 'qib'
   if (/non institutional|\bnii\b|\bnib\b/.test(category)) return 'nii'
-  if (/retail individual|\briis?\b/.test(category)) return 'retail'
+  if (
+    /retail individual|\briis?\b|individual investors?|\bind\s+category\b/.test(
+      category,
+    )
+  )
+    return 'retail'
   if (/\bemployees?\b|\bemp\b/.test(category)) return 'employees'
 
   // Fallback to top-level Sr.No if category wording differs
@@ -120,16 +125,23 @@ function cleanUpdateTime(raw) {
  * Returns `null` if no valid category figures are found (so callers never overwrite
  * good saved data with empty results).
  */
-export function parseNseSubscription(payload) {
-  if (!payload || typeof payload !== 'object') return null
+function extractRowMultiple(row) {
+  // activeCat uses `noOfTotalMeant`; bidDetails uses `noOfTime`
+  const direct = parseNseNumber(row?.noOfTotalMeant ?? row?.noOfTime)
+  const bid = parseNseNumber(
+    row?.noOfSharesBid ?? row?.noofSharesBid ?? row?.sharesBid,
+  )
+  const offered = parseNseNumber(
+    row?.noOfShareOffered ?? row?.noOfSharesOffered ?? row?.sharesOffered,
+  )
+  // On some SME payloads NSE sends 0 in noOfTotalMeant while actual bid/offered shares are populated.
+  if ((direct === null || direct === 0) && bid > 0 && offered > 0) {
+    return bid / offered
+  }
+  return direct
+}
 
-  const activeRows = Array.isArray(payload.activeCat?.dataList)
-    ? payload.activeCat.dataList
-    : []
-  const bidRows = Array.isArray(payload.bidDetails) ? payload.bidDetails : []
-  const rows = activeRows.length > 0 ? activeRows : bidRows
-  if (rows.length === 0) return null
-
+function parseRows(rows) {
   const out = {
     qib: null,
     nii: null,
@@ -137,20 +149,69 @@ export function parseNseSubscription(payload) {
     employees: null,
     total: null,
   }
-
   let foundAny = false
   for (const row of rows) {
     const key = classifyRow(row)
     if (!key) continue
-    // activeCat uses `noOfTotalMeant`; bidDetails uses `noOfTime`
-    const rawVal = row?.noOfTotalMeant ?? row?.noOfTime
-    const num = parseNseNumber(rawVal)
+    const num = extractRowMultiple(row)
     if (num === null) continue
     out[key] = round2(num)
     foundAny = true
   }
+  return foundAny ? out : null
+}
 
-  if (!foundAny) return null
+function hasNonZero(parsed) {
+  return (
+    parsed !== null &&
+    ['total', 'qib', 'nii', 'retail', 'employees'].some(
+      (key) => typeof parsed[key] === 'number' && parsed[key] > 0,
+    )
+  )
+}
+
+export function parseNseSubscription(payload) {
+  if (!payload || typeof payload !== 'object') return null
+
+  const activeRows = Array.isArray(payload.activeCat?.dataList)
+    ? payload.activeCat.dataList
+    : []
+  const bidRows = Array.isArray(payload.bidDetails) ? payload.bidDetails : []
+  if (activeRows.length === 0 && bidRows.length === 0) return null
+
+  const activeParsed = activeRows.length > 0 ? parseRows(activeRows) : null
+  const bidParsed = bidRows.length > 0 ? parseRows(bidRows) : null
+
+  let out = activeParsed || bidParsed
+  // Prefer bidDetails when activeCat returns zeros (seen on some SME issues).
+  if (
+    activeParsed &&
+    bidParsed &&
+    !(activeParsed.total > 0) &&
+    hasNonZero(bidParsed)
+  ) {
+    out = {
+      qib:
+        activeParsed.qib > 0
+          ? activeParsed.qib
+          : (bidParsed.qib ?? activeParsed.qib),
+      nii:
+        activeParsed.nii > 0
+          ? activeParsed.nii
+          : (bidParsed.nii ?? activeParsed.nii),
+      retail:
+        activeParsed.retail > 0
+          ? activeParsed.retail
+          : (bidParsed.retail ?? activeParsed.retail),
+      employees: activeParsed.employees ?? bidParsed.employees,
+      total:
+        activeParsed.total > 0
+          ? activeParsed.total
+          : (bidParsed.total ?? activeParsed.total),
+    }
+  }
+
+  if (!out) return null
 
   const asOf =
     cleanUpdateTime(payload.activeCat?.updateTime) ||
