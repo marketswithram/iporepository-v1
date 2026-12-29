@@ -151,6 +151,17 @@ function extractRowMultiple(row, fallbackOffered) {
 }
 
 function parseRows(rows, fallbackOfferedByKey) {
+  // Detect when NSE lacks offered-share data for the issue (common on SME payloads where
+  // total/QIB/NII report noOfShareOffered=0 / noOfTotalMeant=0.00 while Retail can carry a stale value).
+  const nseMissingOffered = rows.some((row) => {
+    const key = classifyRow(row)
+    if (!key || !['total', 'qib', 'nii'].includes(key)) return false
+    const offered = extractSharesOffered(row)
+    const direct = parseNseNumber(row?.noOfTotalMeant ?? row?.noOfTime)
+    const bid = extractSharesBid(row)
+    return bid > 0 && !(offered > 0) && !(direct > 0)
+  })
+
   const out = {
     qib: null,
     nii: null,
@@ -162,7 +173,14 @@ function parseRows(rows, fallbackOfferedByKey) {
   for (const row of rows) {
     const key = classifyRow(row)
     if (!key) continue
-    const num = extractRowMultiple(row, fallbackOfferedByKey?.[key] ?? null)
+    const fallbackDenom = fallbackOfferedByKey?.[key] ?? null
+    let num
+    if (nseMissingOffered && fallbackDenom > 0) {
+      const bid = extractSharesBid(row)
+      num = bid !== null ? bid / fallbackDenom : null
+    } else {
+      num = extractRowMultiple(row, fallbackDenom)
+    }
     if (num === null) continue
     out[key] = round2(num)
     foundAny = true

@@ -122,26 +122,34 @@ async function fetchNseIssuePayload(symbol, series = 'EQ') {
 }
 
 function buildFallbackOffered(row) {
-  const pre = Number(row.pre_issue_shares)
-  const post = Number(row.post_issue_shares)
-  let totalShares = post > pre && pre > 0 ? post - pre : null
+  let totalShares = null
+  let source = null
 
-  if (!totalShares) {
-    const price = Number(row.cutoff_price) || Number(row.max_price) || 0
-    const rawSize = String(row.issue_size || '')
-    const m = rawSize.match(/([\d,.]+)\s*(cr|crore|lakh|lac)?/i)
-    if (m && price > 0) {
-      const amount = Number(m[1].replace(/,/g, ''))
-      const unit = (m[2] || '').toLowerCase()
-      const rupees =
-        unit.startsWith('cr')
-          ? amount * 1e7
-          : unit.startsWith('la')
-            ? amount * 1e5
-            : amount
-      if (Number.isFinite(rupees) && rupees > 0) {
-        totalShares = rupees / price
-      }
+  // Prefer issue_size / price (reflects net issue size more closely than post-pre shares,
+  // which can include pre-existing/promoter/bonus differences on SME issues).
+  const price = Number(row.cutoff_price) || Number(row.max_price) || 0
+  const rawSize = String(row.issue_size || '')
+  const m = rawSize.match(/([\d,.]+)\s*(cr|crore|lakh|lac)?/i)
+  if (m && price > 0) {
+    const amount = Number(m[1].replace(/,/g, ''))
+    const unit = (m[2] || '').toLowerCase()
+    const rupees = unit.startsWith('cr')
+      ? amount * 1e7
+      : unit.startsWith('la')
+        ? amount * 1e5
+        : amount
+    if (Number.isFinite(rupees) && rupees > 0) {
+      totalShares = rupees / price
+      source = 'issue_size/price'
+    }
+  }
+
+  if (!(totalShares > 0)) {
+    const pre = Number(row.pre_issue_shares)
+    const post = Number(row.post_issue_shares)
+    if (post > pre && pre > 0) {
+      totalShares = post - pre
+      source = 'post-pre'
     }
   }
 
@@ -156,6 +164,7 @@ function buildFallbackOffered(row) {
   const retPct = pct(quota.retail_percentage ?? quota.retail)
 
   return {
+    source,
     total: totalShares,
     qib: qibPct ? totalShares * qibPct : null,
     nii: niiPct ? totalShares * niiPct : null,
