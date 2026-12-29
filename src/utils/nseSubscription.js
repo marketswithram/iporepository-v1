@@ -125,23 +125,32 @@ function cleanUpdateTime(raw) {
  * Returns `null` if no valid category figures are found (so callers never overwrite
  * good saved data with empty results).
  */
-function extractRowMultiple(row) {
-  // activeCat uses `noOfTotalMeant`; bidDetails uses `noOfTime`
-  const direct = parseNseNumber(row?.noOfTotalMeant ?? row?.noOfTime)
-  const bid = parseNseNumber(
-    row?.noOfSharesBid ?? row?.noofSharesBid ?? row?.sharesBid,
+function extractSharesBid(row) {
+  return parseNseNumber(
+    row?.noOfSharesBid ?? row?.noofSharesBid ?? row?.noOfsharesBid ?? row?.sharesBid,
   )
-  const offered = parseNseNumber(
+}
+
+function extractSharesOffered(row) {
+  return parseNseNumber(
     row?.noOfShareOffered ?? row?.noOfSharesOffered ?? row?.sharesOffered,
   )
-  // On some SME payloads NSE sends 0 in noOfTotalMeant while actual bid/offered shares are populated.
-  if ((direct === null || direct === 0) && bid > 0 && offered > 0) {
-    return bid / offered
+}
+
+function extractRowMultiple(row, fallbackOffered) {
+  // activeCat uses `noOfTotalMeant`; bidDetails uses `noOfTime`
+  const direct = parseNseNumber(row?.noOfTotalMeant ?? row?.noOfTime)
+  const bid = extractSharesBid(row)
+  const offered = extractSharesOffered(row)
+  // On some SME payloads NSE sends 0 in noOfTotalMeant/noOfShareOffered while actual sharesBid is populated.
+  if (direct === null || direct === 0) {
+    const denom = offered > 0 ? offered : fallbackOffered
+    if (bid > 0 && denom > 0) return bid / denom
   }
   return direct
 }
 
-function parseRows(rows) {
+function parseRows(rows, fallbackOfferedByKey) {
   const out = {
     qib: null,
     nii: null,
@@ -153,7 +162,7 @@ function parseRows(rows) {
   for (const row of rows) {
     const key = classifyRow(row)
     if (!key) continue
-    const num = extractRowMultiple(row)
+    const num = extractRowMultiple(row, fallbackOfferedByKey?.[key] ?? null)
     if (num === null) continue
     out[key] = round2(num)
     foundAny = true
@@ -170,7 +179,7 @@ function hasNonZero(parsed) {
   )
 }
 
-export function parseNseSubscription(payload) {
+export function parseNseSubscription(payload, fallbackOfferedByKey = null) {
   if (!payload || typeof payload !== 'object') return null
 
   const activeRows = Array.isArray(payload.activeCat?.dataList)
@@ -179,8 +188,10 @@ export function parseNseSubscription(payload) {
   const bidRows = Array.isArray(payload.bidDetails) ? payload.bidDetails : []
   if (activeRows.length === 0 && bidRows.length === 0) return null
 
-  const activeParsed = activeRows.length > 0 ? parseRows(activeRows) : null
-  const bidParsed = bidRows.length > 0 ? parseRows(bidRows) : null
+  const activeParsed =
+    activeRows.length > 0 ? parseRows(activeRows, fallbackOfferedByKey) : null
+  const bidParsed =
+    bidRows.length > 0 ? parseRows(bidRows, fallbackOfferedByKey) : null
 
   let out = activeParsed || bidParsed
   // Prefer bidDetails when activeCat returns zeros (seen on some SME issues).
@@ -241,12 +252,21 @@ export function mergeSubscriptionData(
   if (incomingTime !== null && savedTime !== null && incomingTime < savedTime)
     return base
 
+  const keep = (incoming, previous) => {
+    if (incoming === null) return previous ?? null
+    // Never overwrite a positive saved figure with 0 from an incomplete NSE SME response.
+    if (incoming === 0 && parseNseNumber(previous) > 0) return previous
+    return incoming
+  }
+
   const figures = {
-    total: parsed.total !== null ? parsed.total : (base.total ?? null),
-    qib: parsed.qib !== null ? parsed.qib : (base.qib ?? null),
-    nii: parsed.nii !== null ? parsed.nii : (base.nii ?? null),
-    retail: parsed.retail !== null ? parsed.retail : (base.retail ?? null),
-    employees: parsed.employees,
+    total: keep(parsed.total, base.total),
+    qib: keep(parsed.qib, base.qib),
+    nii: keep(parsed.nii, base.nii),
+    retail: keep(parsed.retail, base.retail),
+    employees: parsed.employees === 0 && parseNseNumber(base.employees) > 0
+      ? base.employees
+      : parsed.employees,
   }
   const changed = Object.entries(figures).some(
     ([key, value]) => parseNseNumber(value) !== parseNseNumber(base[key]),

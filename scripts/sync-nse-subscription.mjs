@@ -121,6 +121,48 @@ async function fetchNseIssuePayload(symbol, series = 'EQ') {
   throw lastError || new Error(`Failed to fetch NSE data for ${symbol}`)
 }
 
+function buildFallbackOffered(row) {
+  const pre = Number(row.pre_issue_shares)
+  const post = Number(row.post_issue_shares)
+  let totalShares = post > pre && pre > 0 ? post - pre : null
+
+  if (!totalShares) {
+    const price = Number(row.cutoff_price) || Number(row.max_price) || 0
+    const rawSize = String(row.issue_size || '')
+    const m = rawSize.match(/([\d,.]+)\s*(cr|crore|lakh|lac)?/i)
+    if (m && price > 0) {
+      const amount = Number(m[1].replace(/,/g, ''))
+      const unit = (m[2] || '').toLowerCase()
+      const rupees =
+        unit.startsWith('cr')
+          ? amount * 1e7
+          : unit.startsWith('la')
+            ? amount * 1e5
+            : amount
+      if (Number.isFinite(rupees) && rupees > 0) {
+        totalShares = rupees / price
+      }
+    }
+  }
+
+  if (!(totalShares > 0)) return null
+  const quota = row.reservation_quota || {}
+  const pct = (v) => {
+    const n = Number(String(v ?? '').replace(/%/g, '').trim())
+    return Number.isFinite(n) && n > 0 ? n / 100 : null
+  }
+  const qibPct = pct(quota.qib_percentage ?? quota.qib)
+  const niiPct = pct(quota.nii_percentage ?? quota.nii)
+  const retPct = pct(quota.retail_percentage ?? quota.retail)
+
+  return {
+    total: totalShares,
+    qib: qibPct ? totalShares * qibPct : null,
+    nii: niiPct ? totalShares * niiPct : null,
+    retail: retPct ? totalShares * retPct : null,
+  }
+}
+
 async function main() {
   if (!SUPABASE_URL || !SERVICE_KEY) {
     console.error(
@@ -143,6 +185,12 @@ async function main() {
       ipo_type,
       market_segment,
       listing_date,
+      issue_size,
+      max_price,
+      cutoff_price,
+      pre_issue_shares,
+      post_issue_shares,
+      reservation_quota,
       subscription_data,
       ipos!inner ( id, ipo_name, status, start_date, end_date )
     `,
@@ -207,15 +255,16 @@ async function main() {
     const name = row.ipos?.ipo_name || symbol
 
     try {
+      const fallbackOffered = buildFallbackOffered(row)
       let usedSeries = series
       let payload = await fetchNseIssuePayload(symbol, usedSeries)
-      let parsed = parseNseSubscription(payload)
+      let parsed = parseNseSubscription(payload, fallbackOffered)
       // Fallback between SM and EQ if NSE returns no usable figures for the first series.
       const altSeries = usedSeries === 'SM' ? 'EQ' : 'SM'
       if (!parsed || (isSme && !(parsed.total > 0))) {
         try {
           const altPayload = await fetchNseIssuePayload(symbol, altSeries)
-          const altParsed = parseNseSubscription(altPayload)
+          const altParsed = parseNseSubscription(altPayload, fallbackOffered)
           if (altParsed && (!parsed || altParsed.total > 0)) {
             payload = altPayload
             parsed = altParsed
