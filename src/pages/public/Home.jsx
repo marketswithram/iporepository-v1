@@ -257,7 +257,7 @@ export default function Home() {
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="max-w-4xl mx-auto relative z-10">
+        <div className="max-w-5xl mx-auto relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-400/30 text-xs font-semibold uppercase tracking-wider mb-8 backdrop-blur-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
             {!loading
@@ -267,19 +267,33 @@ export default function Home() {
               : 'Checking live IPOs…'}
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-white mb-6">
-            Group IPO Tracking
-            <br />
-            Made Simple
+          <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.15] text-white mb-6">
+            {isAuthenticated ? (
+              <>
+                Group IPO Tracking
+                <br />
+                Made Simple
+              </>
+            ) : (
+              <>
+                <span className="md:whitespace-nowrap">
+                  Trace Every IPO. Every Investment.
+                </span>
+                <br />
+                <span className="text-emerald-200">One Clear View.</span>
+              </>
+            )}
           </h1>
 
-          <p className="text-lg sm:text-xl text-emerald-50/90 max-w-2xl mx-auto font-normal leading-relaxed mb-10">
-            Track your investment group's IPO participation, manage allotment
-            results seamlessly from Excel, and see transparent profit &amp; loss
-            — all in one secure platform.
+          <p className="text-base sm:text-lg text-emerald-50/90 max-w-2xl mx-auto font-normal leading-relaxed mb-9">
+            {isAuthenticated
+              ? "Track your investment group's IPO participation, manage allotment results seamlessly from Excel, and see transparent profit & loss — all in one secure platform."
+              : 'Discover upcoming IPOs, follow subscription updates, analyse listing performance and manage your IPO portfolio — all in one place.'}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+          <div
+            className={`flex flex-col sm:flex-row items-center justify-center gap-4 ${isAuthenticated ? 'mb-9' : 'mb-6'}`}
+          >
             <Link
               to={
                 isAuthenticated
@@ -288,9 +302,12 @@ export default function Home() {
                     : '/user/dashboard'
                   : '/register'
               }
-              className="w-full sm:w-auto px-7 py-3 text-sm font-semibold rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 shadow-md transition"
+              className="w-full sm:w-auto px-7 py-3 text-sm font-semibold rounded-lg bg-white text-emerald-800 hover:bg-emerald-50 shadow-md transition inline-flex items-center justify-center gap-1.5"
             >
-              {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
+              <span>
+                {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
+              </span>
+              {!isAuthenticated && <span aria-hidden="true">→</span>}
             </Link>
             <button
               type="button"
@@ -302,7 +319,36 @@ export default function Home() {
             </button>
           </div>
 
-          <p className="text-xs text-emerald-100/70 max-w-xl mx-auto font-light leading-normal">
+          {!isAuthenticated && (
+            <ul
+              aria-label="Platform highlights"
+              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mb-7 text-xs sm:text-sm font-medium text-emerald-50/90"
+            >
+              {[
+                'IPO Research & Insights',
+                'Mainboard & SME Tracking',
+                '100% Free',
+              ].map((label) => (
+                <li key={label} className="inline-flex items-center gap-1.5">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    className="h-4 w-4 text-emerald-300 shrink-0"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.3a1 1 0 0 1-1.42 0l-3.75-3.77a1 1 0 1 1 1.418-1.41L8.75 11.88l6.54-6.584a1 1 0 0 1 1.414-.006Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p className="text-xs text-emerald-100/70 max-w-2xl mx-auto font-light leading-normal">
             This platform tracks participation and internal settlement only. It
             does not submit applications directly to stock exchanges.
           </p>
